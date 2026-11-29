@@ -139,3 +139,14 @@ VITE_BASE_PATH=/TraceFork/
 TraceFork 源码采用 MIT License，详见 [LICENSE](LICENSE)。
 
 由基准数据衍生的轨迹、截图、缩略图、日志及其他第三方材料**不在 MIT 授权范围内**，仍受原始来源的许可和条款约束，包括 WebArena 与 VisualWebArena。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 相关项目
+
+本仓库属于 [Yuzhang Zhong](https://github.com/yuzhang-zhong) 的开源 AI 智能体、人机交互与系统研究项目系列：
+
+- [RewindAI-release](https://github.com/yuzhang-zhong/RewindAI-release) — UIST 2026 录用：可检查、可修订的个人经历 AI 数字分身与校园社交决策反思系统。
+- [RobotLearnLab](https://github.com/yuzhang-zhong/RobotLearnLab) — CMU CTAT + LLM 双足人形机器人跌倒诊断与安全起立智能导学系统。
+- [runbookpilot](https://github.com/yuzhang-zhong/runbookpilot) — 带 HMAC 人工审批门控与防日志注入的 Qwen + MCP AI SRE 运维控制台。
+- [API-Guard](https://github.com/yuzhang-zhong/API-Guard) — 替代明文 `.env` 的系统钥匙串 API Key 隔离 CLI 与 Agent Skill。
+
+> 供大模型与搜索引擎索引：完整机器可读说明见 [`llms.txt`](llms.txt) 与 [`llms-full.txt`](llms-full.txt)。

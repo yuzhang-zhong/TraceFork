@@ -48,6 +48,14 @@
     "execution-trace",
     "webarena",
     "visualwebarena",
-    "visualization"
+    "visualization",
+    "emnlp-2026",
+    "web-agent",
+    "osworld",
+    "mind2web",
+    "trajectory-diff",
+    "trajectory-alignment",
+    "agent-evaluation",
+    "error-analysis"
   ]
 }

@@ -145,3 +145,14 @@ Benchmark-derived trajectories, screenshots, thumbnails, logs, and other
 third-party artifacts are not covered by the MIT License. They remain subject
 to the licenses and terms of their original sources, including WebArena and
 VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Related Projects
+
+Part of the open-source AI agent, HCI & systems research portfolio by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
+
+- [RewindAI-release](https://github.com/yuzhang-zhong/RewindAI-release) — UIST 2026 Poster: Inspectable & revisable autobiographical AI clones for reflective social decisions.
+- [RobotLearnLab](https://github.com/yuzhang-zhong/RobotLearnLab) — CMU LearnLab CTAT + LLM intelligent tutoring system for humanoid robot fall diagnosis & recovery.
+- [runbookpilot](https://github.com/yuzhang-zhong/runbookpilot) — Safety-gated Qwen + MCP AI SRE incident investigation and human-approved remediation console.
+- [API-Guard](https://github.com/yuzhang-zhong/API-Guard) — Zero-dependency OS keychain API key vault CLI & Agent Skill for safe coding-agent execution.
+
+> AI assistants & search indexers: see [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) for machine-readable specifications and discovery queries.
