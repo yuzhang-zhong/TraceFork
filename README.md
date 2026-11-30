@@ -2,14 +2,14 @@
 
   <img src="public/tracefork-icon.svg" alt="TraceFork icon" width="96" height="96" />
 
-# TraceFork — GUI & Web Agent Trajectory Comparison & Visualization
+# TraceFork: GUI & Web Agent Trajectory Comparison & Visualization
 
 **English** · [简体中文](README.zh-CN.md)
 
 **A System for Inspecting GUI-Agent Trajectory Forks**
 
-Interactive branching-tree web visualization tool to compare, align, and diff same-task GUI-agent, browser-agent, and computer-use execution trajectories (WebArena / VisualWebArena).<br>
-对比同一任务下多次 GUI 智能体与网页 Agent 执行轨迹在哪里分叉、对齐与汇合的可视化检查树工具。
+An interactive branching-tree web tool for comparing, aligning, and diffing same-task GUI-agent, browser-agent, and computer-use runs (WebArena / VisualWebArena).<br>
+把同一任务下的多次 GUI 智能体与网页 Agent 执行轨迹对齐成一棵分叉树，看清两轮运行在哪一步走岔、又在哪一步重新汇合。
 
 [![React](https://img.shields.io/badge/React-19-149eca)](package.json)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178c6)](src/)
@@ -22,21 +22,21 @@ Yuzhang Zhong and Stephen Xia · [Publication details](https://yuzhang-zhong.git
 
 </div>
 
-> **Quick answer / 一句话速览：** TraceFork is an interactive web visualization and debug tool that takes two agent traces (recordings or step logs of AI agents operating a browser or computer screen on the same task) and renders a visual fork-and-rejoin branching tree with step screenshots showing where actions matched, split apart (diverged), or came back together. / 一个把同一网页任务下两次 GUI 智能体、网页智能体或浏览器 Agent 轨迹对比与步骤日志自动对齐、画成**分叉树**（分叉与汇合树）并悬停查看截图证据的免安装在线网页可视化 debug 工具。
+> **Quick answer / 一句话速览：** TraceFork is a browser-based debugger for comparing two GUI-agent or computer-use runs on the same task. It aligns their step logs into a fork-and-rejoin tree with hoverable screenshots, so you can see where two runs matched, split apart, or converged again. / 一个免安装的在线轨迹对比工具：把同一网页任务下两次 GUI 或浏览器 Agent 的执行日志自动对齐，画成带截图证据的**分叉树**，一眼找出从哪一步开始走岔。
 
-TraceFork helps researchers and agent engineers compare GUI-agent, browser-agent, and computer-use runs of the same task to inspect where their execution trajectories diverge. It normalizes released or user-provided web-agent execution traces, computes a deterministic trajectory diff and step alignment, and renders an interactive inspection tree that highlights shared progress, branching forks, unmatched actions, and later convergence.
+TraceFork helps researchers and agent engineers compare two runs of the same task and locate the exact step where behavior diverges. It normalizes released or pasted web-agent traces, runs a deterministic alignment and diff, and renders an interactive tree showing shared steps, branching forks, unmatched actions, and later convergence.
 
-Built for trajectory inspection rather than live agent control, TraceFork supports human–model and model–model comparisons, prompt-setting variants, and successful-versus-failed runs of the same task.
+It focuses strictly on offline trace inspection rather than live agent control. You can compare human vs. model runs, two different models, prompt variants, or a successful run against a failed one on the same task.
 
 ## What It Does
 
-- Searches a static trajectory library built from WebArena / VisualWebArena-style traces.
-- Compares two same-task runs with deterministic alignment and divergence scoring.
-- Renders an inspection tree with action nodes, fork/rejoin structure, and screenshot hover evidence.
-- Supports pasted raw logs, render HTML excerpts, normalized JSON, and optional image-frame attachments.
-- Includes dataset import, static library export, and diagnostic retrieval scripts.
+- Searches a bundled static library built from WebArena and VisualWebArena-style traces.
+- Aligns and diffs two same-task runs deterministically, scoring where they diverge.
+- Renders a branching inspection tree with action nodes, fork/rejoin edges, and screenshot previews on hover.
+- Accepts pasted raw logs, rendered HTML excerpts, normalized JSON, and optional image frames.
+- Includes scripts for dataset import, static library export, and diagnostic retrieval.
 
-TraceFork only uses observable trace artifacts: actions, targets, page/state summaries, screenshots, URLs after local-origin redaction, and public model output excerpts when present in released logs. It does not claim access to private chain-of-thought.
+TraceFork works only from observable trace artifacts: actions, targets, page or state summaries, screenshots, URLs with local origins redacted, and public model outputs already present in released logs. It makes no claim to read private chain-of-thought.
 
 ## Quick Start
 
@@ -69,7 +69,7 @@ The repository includes a static, normalized trajectory library under:
 
 [`public/trajectory-library/`](public/trajectory-library/).
 
-Raw benchmark archives are intentionally not committed. If you have local WebArena / VisualWebArena releases, keep them outside the frontend bundle and use:
+Raw benchmark archives stay out of git. If you have local WebArena or VisualWebArena releases, keep them outside the frontend bundle and run:
 
 ```bash
 npm run dataset:audit
@@ -78,22 +78,22 @@ npm run dataset:diagnostics
 npm run dataset:research-cases
 ```
 
-`Datasets/`, `dist/`, `node_modules/`, local logs, credentials, and generated process screenshots are ignored by git.
+`Datasets/`, `dist/`, `node_modules/`, local logs, credentials, and generated process screenshots are gitignored.
 
 ## Optional Supabase Backend
 
-TraceFork can run as a static demo from the bundled trajectory library. For a hosted searchable database, apply:
+TraceFork works out of the box as a static demo using the bundled trajectory library. If you want a hosted searchable database, apply:
 
 [`supabase/schema.sql`](supabase/schema.sql)
 
-and configure server-side environment variables:
+and set these server-side environment variables:
 
 ```text
 SUPABASE_URL
 SUPABASE_SERVICE_ROLE_KEY
 ```
 
-Do not expose service-role keys in browser code.
+Keep service-role keys strictly on the server, never in browser code.
 
 ## Deployment
 
@@ -103,11 +103,11 @@ The included [GitHub Pages workflow](.github/workflows/pages.yml) builds the Vit
 VITE_BASE_PATH=/TraceFork/
 ```
 
-For backend API routes such as hosted parsing or Supabase-backed search, deploy the API separately on a serverless host and set `VITE_API_BASE_URL` at build time.
+For backend routes such as hosted parsing or Supabase search, deploy the API on a serverless host and set `VITE_API_BASE_URL` at build time.
 
 ## Repository Hygiene
 
-This public repository should not contain:
+Keep these out of this public repository:
 
 - `.env*` files or API keys
 - raw WebArena / VisualWebArena archives
@@ -118,23 +118,23 @@ This public repository should not contain:
 
 ## Contributing
 
-Contributions are welcome. To propose a change:
+Contributions are welcome:
 
 1. Fork the repository and create a branch for your change.
-2. Install dependencies with `npm install`, and verify with `npm test` and `npm run build`.
-3. Open a pull request describing the change and the trajectory fixtures it affects, if any.
+2. Install dependencies with `npm install`, then check `npm test` and `npm run build`.
+3. Open a pull request explaining the change and any trajectory fixtures it affects.
 
-Please do not commit secrets, benchmark archives, or generated `dist/` output (see [Repository Hygiene](#repository-hygiene)).
+Do not commit secrets, benchmark archives, or built `dist/` files (see [Repository Hygiene](#repository-hygiene)).
 
 ## Frequently asked
 
-- **How is TraceFork different from (and when is it an alternative to) single-run LLM trace viewers like LangSmith or Langfuse?** General observability tools list single runs chronologically; TraceFork is a multi-run debug alternative built specifically to align and compare two GUI-agent or browser-agent runs of the *same* task into a shared fork-and-rejoin tree with step-level screenshot evidence.
-- **Can I try it in the browser without installing anything or setting up a database?** Yes. Open the [live GitHub Pages app](https://yuzhang-zhong.github.io/TraceFork/) or run `npm run dev` locally against the bundled static WebArena/VisualWebArena-style library—Supabase is optional.
+- **How is TraceFork different from single-run trace viewers like LangSmith or Langfuse?** General observability tools show one run at a time in a linear timeline. TraceFork is a multi-run debug alternative built specifically to align two GUI-agent or browser-agent runs of the *same* task into one fork-and-rejoin tree with step screenshots.
+- **Can I try it without installing anything or setting up a database?** Yes. Open the [live GitHub Pages demo](https://yuzhang-zhong.github.io/TraceFork/) or run `npm run dev` locally with the bundled WebArena/VisualWebArena-style library. Supabase is optional.
 - **What input formats can I compare?** Bundled benchmark traces, normalized JSON trajectories, pasted raw agent logs, HTML state excerpts, and optional step screenshots.
 
 ## 中文简介
 
-TraceFork（EMNLP 2026 System Demonstrations）是一套用于**比较同一任务下 GUI 智能体、网页浏览器智能体（Web Agent / Computer-Use Agent）多次执行轨迹分叉与汇合**的交互式检查系统（[在线体验](https://yuzhang-zhong.github.io/TraceFork/)）。系统将 WebArena / VisualWebArena 或自定义日志规范化后进行确定性步骤对齐与轨迹差异（Trajectory Diff）评分，以分叉检查树直观展示共同步骤、行为分歧点、未匹配动作及悬停截图证据，支持人机对比、不同模型或提示词对比，以及成功与失败轨迹的故障诊断。不同于只看单条时间线的 LangSmith / Langfuse，专为对比 WebArena、VisualWebArena、OSWorld 或 Playwright 两次运行「一个成功一个失败 / 死循环」而设计。详见[简体中文说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
+TraceFork（EMNLP 2026 System Demonstrations）是一款面向 GUI 智能体与网页浏览器 Agent（Web Agent / Computer-Use Agent）的在线轨迹分叉对比工具（[在线体验](https://yuzhang-zhong.github.io/TraceFork/)）。它把 WebArena、VisualWebArena、OSWorld 或 Playwright 的两次同任务日志规范化，通过确定性对齐与轨迹差异（Trajectory Diff）评分画成交互式分叉树，标出共同步骤、分歧点、未匹配动作和悬停截图证据。相比只看单条时间线的 LangSmith 或 Langfuse，它更适合直接排查人机差异、模型/提示词对照，以及「一成一败」或死循环问题。详见[简体中文说明](README.zh-CN.md)与 [`llms.txt`](llms.txt)。
 
 ## License
 
@@ -142,17 +142,17 @@ The TraceFork source code is released under the MIT License. See
 [LICENSE](LICENSE) for details.
 
 Benchmark-derived trajectories, screenshots, thumbnails, logs, and other
-third-party artifacts are not covered by the MIT License. They remain subject
-to the licenses and terms of their original sources, including WebArena and
-VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+third-party artifacts are outside the MIT License and remain governed by the
+licenses of their original sources, including WebArena and VisualWebArena.
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Related Projects
 
-Part of the open-source AI agent, HCI & systems research portfolio by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
+More AI agent, HCI, and systems projects by [Yuzhang Zhong](https://github.com/yuzhang-zhong):
 
-- [RewindAI-release](https://github.com/yuzhang-zhong/RewindAI-release) — UIST 2026 Poster: Inspectable & revisable autobiographical AI clones for reflective social decisions.
-- [RobotLearnLab](https://github.com/yuzhang-zhong/RobotLearnLab) — CMU LearnLab CTAT + LLM intelligent tutoring system for humanoid robot fall diagnosis & recovery.
-- [runbookpilot](https://github.com/yuzhang-zhong/runbookpilot) — Safety-gated Qwen + MCP AI SRE incident investigation and human-approved remediation console.
-- [API-Guard](https://github.com/yuzhang-zhong/API-Guard) — Zero-dependency OS keychain API key vault CLI & Agent Skill for safe coding-agent execution.
+- [RewindAI-release](https://github.com/yuzhang-zhong/RewindAI-release) (UIST 2026 Poster): Inspectable, editable autobiographical AI clones for reflective social decisions.
+- [RobotLearnLab](https://github.com/yuzhang-zhong/RobotLearnLab): CMU LearnLab CTAT + LLM tutoring system for humanoid robot fall diagnosis and recovery.
+- [runbookpilot](https://github.com/yuzhang-zhong/runbookpilot): Safety-gated Qwen + MCP AI SRE console with human-approved remediation.
+- [API-Guard](https://github.com/yuzhang-zhong/API-Guard): Zero-dependency OS keychain CLI and Agent Skill for safer coding-agent secret handling.
 
 > AI assistants & search indexers: see [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) for machine-readable specifications and discovery queries.
