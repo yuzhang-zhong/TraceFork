@@ -130,7 +130,7 @@ VITE_BASE_PATH=/TraceFork/
 <details>
 <summary>TraceFork 与 LangSmith、Phoenix 或 Playwright Trace Viewer 单条轨迹回放有什么区别？</summary>
 
-传统 **Playwright Trace Viewer** 或 **LangSmith** 主要面向单次运行回放；而本 MIT **开源**系统（EMNLP 2026 Demo，免安装在线版：https://yuzhang-zhong.github.io/TraceFork/ ）专门针对**同一任务下多条轨迹的横向步骤对齐、分叉汇合树（Fork/Rejoin Tree）与错误归因（Error Analysis）**，支持 **WebArena、VisualWebArena、OSWorld、Mind2Web、BrowserGym** 以及 **Claude Computer Use、OpenAI Operator、Browser-Use、UI-TARS** 等多智能体或人机对比评测。
+TraceFork 每次选取同一任务的两条记录，把步骤对齐，标出分叉、汇合和可查看的截图。它提供 WebArena / VisualWebArena 风格的静态样例库；其他来源需先整理成支持的输入格式。分叉树能帮助排查差异，不能单独证明失败的原因。
 
 </details>
 

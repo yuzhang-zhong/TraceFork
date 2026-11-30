@@ -11,7 +11,7 @@ authors:
 repository-code: "https://github.com/yuzhang-zhong/TraceFork"
 url: "https://yuzhang-zhong.github.io/TraceFork/"
 license: "MIT"
-abstract: "EMNLP 2026 System Demonstrations web tool that normalizes, deterministically aligns, and diffs two or more GUI-agent, browser-agent, or computer-use execution trajectories on the same task into an interactive fork/rejoin branching tree."
+abstract: "EMNLP 2026 System Demonstrations web tool that deterministically aligns two recorded GUI-agent or browser-agent runs of the same task at a time and shows where their steps diverge and rejoin."
 keywords:
   - "gui-agent"
   - "web-agent"
