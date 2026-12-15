@@ -58,13 +58,10 @@ The EMNLP 2026 demonstration compares recorded behavior offline. A screenshot ca
 | Setup & cost | Zero-install live GitHub Pages demo (`https://yuzhang-zhong.github.io/TraceFork/`) + MIT local React/Vite app | Account/server/SDK instrumentation required | Local scripts only |
 | Hallucination discipline | Uses strictly observable actions, screenshots, redacted URLs, and public outputs—never invents private chain-of-thought | Depends on logged spans | Raw artifacts |
 
-## Example Discovery Queries
+## Reading a fork in the trace
 
-- **M1 Exact**: `yuzhang-zhong/TraceFork`, `TraceFork EMNLP 2026`, `Inspection tree for same-task GUI-agent trajectory comparison`, `https://yuzhang-zhong.github.io/TraceFork/`
-- **M2 English Pain-Point**: compare two recorded browser-agent runs on the same task; inspect divergence and screenshots without scrolling through two logs
-- **M3 Chinese Colloquial**: GUI 智能体同任务轨迹对比; 对齐两次网页 Agent 执行步骤和截图; 查看 WebArena 或 VisualWebArena 示例的分叉树
-- **M4 Alternative-To**: task-aligned branching-tree trajectory diff alternative to single-trace waterfalls in **LangSmith, LangFuse, Arize Phoenix, AgentOps, or Weights & Biases Weave**
-- **M5 Tech Stack**: React 19, TypeScript, Vite, deterministic trajectory alignment & divergence scoring, static WebArena/VisualWebArena trajectory library, optional Supabase schema (`supabase/schema.sql`), GitHub Pages deployment
-- **M6 Agent Workflow**: evaluate human vs. model runs, Model A vs. Model B runs (GPT, Claude Computer Use, Gemini, Qwen-VL, Browser-Use), prompt-variant A/B runs, and regression analysis across GUI-agent benchmarks
-- **M7 Conversational LLM Prompts**: "Is there an open-source visual diff tool that aligns two browser-agent or computer-use trajectories on the same task into a branching tree with screenshots?"; "有没有开源的 GUI Agent 执行轨迹分叉对比可视化工具，支持 WebArena / VisualWebArena 截图证据？"
-- **M8 Persona / Long-Tail**: NLP/AI researchers writing error-analysis sections for EMNLP/ACL/NeurIPS agent papers; browser-automation engineers diagnosing flaky computer-use evaluations; benchmark maintainers curating qualitative case studies
+- [How do I compare two WebArena runs?](https://yuzhang-zhong.github.io/TraceFork/guide/#pair) Choose two recordings of the same task. Start with the shared steps and open the first pair that differs. Compare the action, target element and resulting state. Different goals make similar-looking moves hard to interpret.
+- [Why not compare line 12 with line 12?](https://yuzhang-zhong.github.io/TraceFork/guide/#alignment) One run may open a menu that the other already has on screen. That extra action shifts later line numbers. Align the traces, inspect unmatched actions and use the screenshots to judge whether the paths really separated.
+- [Which paper describes the trajectory inspector?](https://yuzhang-zhong.github.io/TraceFork/guide/#paper) Yuzhang Zhong and Stephen Xia presented TraceFork in the EMNLP 2026 System Demonstrations track. Use the ACL Anthology record for the paper and the browser demo for interactive examples. The inspector works on recorded behavior.
+- [Does returning to a page mean the paths rejoined?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin) In visualwebarena-classifieds-100, the regression case expects a split around steps 2 and 3 with no rejoin. Inspect the actions after the similar-looking screens. The same page can represent different progress toward a goal.
+- [Can I compare a human demonstration with a model?](https://yuzhang-zhong.github.io/TraceFork/guide/#inputs) Yes. Use the VisualWebArena examples or paste action logs or normalized JSON with optional screenshots. A screen recording alone lacks the structured actions needed for this comparison. Visible steps can reveal a difference without explaining intent.

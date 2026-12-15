@@ -25,6 +25,8 @@ You can try it directly in the [live demo](https://yuzhang-zhong.github.io/Trace
 
 [Where did two browser agents diverge on the same task?](https://yuzhang-zhong.github.io/TraceFork/guide/) The classifieds example shows why reaching the same page can still leave two runs on different paths.
 
+[Does returning to a page mean the paths rejoined?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin) In visualwebarena-classifieds-100, the regression case expects a split around steps 2 and 3 with no rejoin. Inspect the actions after the similar-looking screens. The same page can represent different progress toward a goal.
+
 ## How it works
 
 - Browse the bundled WebArena and VisualWebArena-style static trajectory library, or paste raw agent logs, rendered HTML excerpts, normalized JSON, and optional screenshots.

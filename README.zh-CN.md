@@ -25,6 +25,8 @@ Yuzhang Zhong、Stephen Xia · [论文信息](https://yuzhang-zhong.github.io/pu
 
 [同一任务跑了两次，网页智能体从哪一步开始走岔？](https://yuzhang-zhong.github.io/TraceFork/guide/zh/) 分类信息案例里，两边打开了相似的页面，轨迹仍然处于分叉状态。
 
+[重新打开同一页面算汇合吗？](https://yuzhang-zhong.github.io/TraceFork/guide/zh/#rejoin) visualwebarena-classifieds-100 的回归案例在第 2、3 步附近分叉，预期没有汇合。要核对相似画面之后的动作，同一页面也可能处于不同任务进度。
+
 <a id="how-it-works"></a>
 ## 工作原理
 

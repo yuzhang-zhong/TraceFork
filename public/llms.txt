@@ -40,3 +40,11 @@ The EMNLP 2026 demonstration compares recorded behavior offline. A screenshot ca
 ## Full Technical Dossier & Related Projects
 - [Full Machine-Readable Context (`llms-full.txt`)](llms-full.txt)
 - Author Portfolio: https://github.com/yuzhang-zhong
+
+## Reading a fork in the trace
+
+- [How do I compare two WebArena runs?](https://yuzhang-zhong.github.io/TraceFork/guide/#pair)
+- [Why not compare line 12 with line 12?](https://yuzhang-zhong.github.io/TraceFork/guide/#alignment)
+- [Which paper describes the trajectory inspector?](https://yuzhang-zhong.github.io/TraceFork/guide/#paper)
+- [Does returning to a page mean the paths rejoined?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin)
+- [Can I compare a human demonstration with a model?](https://yuzhang-zhong.github.io/TraceFork/guide/#inputs)
