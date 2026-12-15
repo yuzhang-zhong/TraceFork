@@ -100,35 +100,34 @@ Keep these out of this public repository: `.env*` files or API keys, raw WebAren
 The TraceFork source code is released under the [MIT License](LICENSE). Benchmark-derived trajectories, screenshots, thumbnails, logs, and other third-party artifacts are outside the MIT License and remain governed by their original sources, including WebArena and VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <details>
-<summary>中文速览与常见调试场景 · Pairwise GUI-agent & browser-agent trajectory debugger guide</summary>
+<summary>WebArena trace diff · GUI-agent trajectory fork tree & 对比两条 WebArena 智能体轨迹</summary>
 
-TraceFork（EMNLP 2026 System Demonstrations 系统演示仓库）是一款面向WebArena和Computer-Use研究、开源（MIT 源码许可）的 React 与 TypeScript 网页端调试器（网页调试器、轨迹调试器与交互式双轨迹差异调试器），专门用于能做多模态GUI Agent轨迹对比、网页智能体与浏览器智能体（浏览器Agent、网页Agent、电脑操控智能体、电脑操作Agent）同任务两条运行轨迹的离线轨迹可视化与差异对齐。
+### 对比两条 WebArena 智能体轨迹：GUI智能体差异对齐与分叉汇合
 
-### 典型轨迹调试与评测场景（中文速览）
+TraceFork（EMNLP 2026 系统演示仓库）是面向WebArena和Computer-Use研究的开源（MIT）React 与 TypeScript 网页调试器、轨迹调试器与交互式双轨迹差异调试器，专为 **对比两条 WebArena 智能体轨迹**、能做多模态GUI Agent轨迹对比以及 GUI智能体、浏览器智能体（浏览器Agent、网页智能体、网页Agent、电脑操控智能体、电脑操作Agent）同任务双轨迹离线轨迹可视化与差异对齐而设计。
 
-- **把两条轨迹对齐成分叉树并悬停看截图**：这款带悬停截图预览的轨迹对齐网页调试器清晰呈现分叉与重新汇合：开源网页调试器能把两条WebArena轨迹对齐成分叉树，还能悬停看每一步截图（面向网页智能体研究者的 React 轨迹对比器，支持截图悬停查分叉、悬停截图、悬停查看截图与鼠标悬停预览截图）。当同一个VisualWebArena任务跑两次一成一败时，不用翻冗长日志，可直接可视化对比两条轨迹是在哪一步分叉，快速定位同任务双轨迹的关键分歧步、分叉点、执行分叉以及分叉和汇合点（轨迹分叉与汇合、分叉汇合），能清楚展示两条浏览器Agent轨迹在哪里分叉、又在哪里重新汇合。
-- **粘贴日志生成分叉树，告别肉眼翻 JSON**：做GUI智能体误差分析时翻原始JSON太痛苦，这款支持粘贴日志做轨迹diff的React工具与对比工具可替代肉眼翻JSON。研究者既可以浏览内置示例库，也可以导入 WebArena 日志、直接粘贴 Agent 日志生成分叉树或粘贴轨迹文本，将两条浏览器智能体运行日志快速对齐并转成交互式分叉树，交互式审查网页操作回放，一眼看出它们分道扬镳的具体动作和状态变化，便于针对同一个任务成功与失败（成功和失败）两个运行轨迹开展差异调试并找出调试失败原因。
-- **提示词改动回归、不同模型与基线微调对比**：在多模态评测、误差分析与回归测试中，适合对比不同模型同任务网页Agent行为，评估提示词改动或提示词更新对动作轨迹与轨迹影响，查看两次执行在哪些页面状态产生分歧或出现浏览器Agent偏移；同样可作为现成的分叉树轨迹可视化项目与开源项目，能并排对齐两条运行轨迹，对比基线模型和微调模型（基线与微调版本）在 WebArena 上的执行路径与行为差异，或对齐并对比Computer-Use智能体双轨迹。
-- **严格的双轨迹离线边界**：TraceFork 仅针对两条已完成录制的同任务轨迹做离线轨迹差异对比，不介入在线智能体实时控制，也不读取或推断未公开的私有思维链（private chain-of-thought），所有分析均基于可观测动作、目标元素、页面状态摘要与截图。
+- **轨迹分叉与汇合定位及截图悬停预览**：这款带悬停截图预览的 GUI智能体轨迹调试器与交互式可视化工具支持清晰呈现轨迹分叉与重新汇合（轨迹分叉与汇合、分叉汇合）：开源网页调试器能把两条WebArena轨迹对齐成分叉树，还能悬停看每一步截图（面向网页智能体研究者的 React 轨迹对比器，支持截图悬停查分叉、悬停截图、悬停查看截图与预览截图）。当同一个VisualWebArena任务跑两次一成一败时，不用翻冗长日志，可直接可视化对比两条轨迹是在哪一步分叉，快速定位关键分歧步、分叉点、执行分叉以及分叉和汇合点，能清楚展示两条浏览器Agent轨迹在哪里分叉、又在哪里重新汇合（支持分析两个浏览器智能体运行轨迹）。
+- **粘贴日志快速对齐生成分叉树，告别肉眼翻 JSON**：做GUI智能体误差分析时翻原始JSON太痛苦，这款支持粘贴日志做轨迹diff的React工具、网页端轨迹对比工具与可视化工具可替代肉眼翻JSON。导入日志、直接粘贴日志生成分叉树或粘贴轨迹文本，即可把两条浏览器智能体运行日志做快速对齐与轨迹对齐转成交互式分叉树，审查浏览器Agent网页操作回放，一眼看出它们分道扬镳的具体动作和状态变化，便于定位同一个任务成功与失败（成功和失败）两条轨迹的差异调试并找出调试失败原因。
+- **提示词回归、现成分叉树轨迹可视化项目与离线边界**：在多模态评测、误差分析与回归测试中，评估不同模型行为、提示词改动或提示词更新对动作轨迹与轨迹影响，定位两次执行在哪些页面状态产生分歧或出现偏移；也可作为现成的分叉树轨迹可视化项目与开源项目，能并排对齐两条运行轨迹，对比基线模型和微调模型（基线与微调版本）的执行路径与行为差异，或对齐并对比Computer-Use智能体双轨迹（仅做离线轨迹差异对比，不控制在线智能体，不读取私有思维链）。
 
-### 常见调试问答（中文 Q&A）
+### 轨迹调试器常见问答（截图悬停与改动前后轨迹对齐）
 
 - **我改了一点提示词后网页Agent就失败了，有什么工具能把改动前后的同任务轨迹放一起对比？**
-  可将改动前后的两条同任务日志或规范化 JSON 直接导入这款交互式可视化工具，系统会自动对齐公共前缀并在首个动作或状态分歧处展开分叉分支。
-- **想要能做多模态GUI Agent轨迹对比的网页端调试器，最好能直接鼠标悬停预览每步页面截图，是否需要额外部署后端？**
-  无需数据库或后端即可使用静态示例库或本地粘贴比对，包含截图引用的轨迹在树节点上直接支持鼠标悬停预览。
+  导入改动前后的同任务日志即可在这款交互式可视化工具与对比工具中做轨迹对齐，自动对齐公共前缀并定位轨迹分叉与分叉汇合节点。
+- **想要能做多模态GUI Agent轨迹对比的网页端调试器，最好能直接鼠标悬停预览每步页面截图，需要部署后端吗？**
+  无需后端即可使用静态库或粘贴 **对比两条 WebArena 智能体轨迹** 做 GUI智能体评测与轨迹调试，节点支持截图悬停预览。
 
-### Pairwise GUI-agent & browser-agent trajectory debugger scenarios (English)
+### WebArena trace diff & GUI-agent trajectory fork tree viewer
 
-TraceFork (EMNLP 2026 System Demonstrations) is an open-source, browser-based React and TypeScript trajectory divergence viewer, trace visualizer, and visual debugger built specifically for doing offline pairwise comparison across and between two same-task rollouts of multimodal GUI agents, browser agents, and computer-use agents. Instead of diffing raw action JSON files by hand during benchmarks, this interactive web debugger aligns two trajectories and shows divergence forks and trajectory rejoins between aligned action sequences so you can visually compare a passing rollout against a failing rollout and know why one succeeded while another diverged, drifted, or broke.
+TraceFork (EMNLP 2026) is an open-source, browser-based React and TypeScript **WebArena trace diff** tool, **GUI-agent trajectory fork tree** viewer, trace visualizer, and interactive divergence debugger supporting logs and built specifically for doing offline pairwise alignment across and between two same-task rollouts of multimodal GUI agents, browser agents, and computer-use agents. Instead of diffing JSON by hand when doing error analysis during benchmarks, this interactive web debugger aligns two rollouts and shows divergence forks and rejoins in a branching viewer so you visually **compare two WebArena agent trajectories** and know why one passing rollout succeeded while another failed or failing rollout diverged, drifted, or broke.
 
-| Debugging scenario | What the interactive branching tree renders |
+| Multimodal alignment tool scenario | How the GUI-agent trajectory fork tree viewer renders rollouts |
 | --- | --- |
-| Same-task passing vs. failing error analysis | Aligns two WebArena, VisualWebArena, or computer-use executions to visualize aligned action sequences, spot divergence forks and trajectory rejoins between traces, and inspect action drift |
-| Baseline vs. fine-tuned & prompt regression benchmarks | Compares a baseline rollout against a fine-tuned model or changed prompt on the same task, showing how actions and states changed step by step while supporting hoverable step screenshots without reading long raw JSON logs |
-| Paste-in offline trace viewer boundary | Strictly compares two recorded trajectories from observable actions, HTML/state summaries, and screenshots; never controls live agents and never claims access to private chain-of-thought |
+| **WebArena trace diff** & error analysis | Aligns two executions to visually **compare two WebArena agent trajectories**, visualize aligned action sequences, spot forks and rejoins between rollouts, and inspect drift |
+| Baseline vs. fine-tuned benchmarks | Multimodal branching alignment viewer tool that renders two rollouts to **compare two WebArena agent trajectories** (baseline vs. fine-tuned or changed prompt), showing step changes with hoverable screenshots without reading raw JSON |
+| Paste-in offline viewer boundary | Built specifically for doing offline trace diff inspection to **compare two WebArena agent trajectories** from observable actions, states, and hoverable screenshots; never controls live agents or private chain-of-thought |
 
-完整说明与本地开发指南见 [简体中文文档 (`README.zh-CN.md`)](README.zh-CN.md)。
+完整说明见 [简体中文文档 (`README.zh-CN.md`)](README.zh-CN.md)。
 
 </details>
 
