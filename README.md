@@ -23,6 +23,8 @@ When a web or GUI agent succeeds on one run and fails on the next, or when two m
 
 You can try it directly in the [live demo](https://yuzhang-zhong.github.io/TraceFork/) using the bundled WebArena and VisualWebArena-style library, with no install or database required. Common uses include comparing human vs. model runs, evaluating two models or prompt variants, and debugging a failed run against a successful one on the same task.
 
+[Where did two browser agents diverge on the same task?](https://yuzhang-zhong.github.io/TraceFork/guide/) The classifieds example shows why reaching the same page can still leave two runs on different paths.
+
 ## How it works
 
 - Browse the bundled WebArena and VisualWebArena-style static trajectory library, or paste raw agent logs, rendered HTML excerpts, normalized JSON, and optional screenshots.

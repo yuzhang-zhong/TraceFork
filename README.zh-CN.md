@@ -23,6 +23,8 @@ Yuzhang Zhong、Stephen Xia · [论文信息](https://yuzhang-zhong.github.io/pu
 
 你可以直接打开[在线演示](https://yuzhang-zhong.github.io/TraceFork/)，使用内置的 WebArena 与 VisualWebArena 风格轨迹库体验，无需安装或配置数据库。常见用途包括人机对比、不同模型或提示词对照，以及把同一任务的成功轨迹与失败轨迹摆在一起排错。
 
+[同一任务跑了两次，网页智能体从哪一步开始走岔？](https://yuzhang-zhong.github.io/TraceFork/guide/zh/) 分类信息案例里，两边打开了相似的页面，轨迹仍然处于分叉状态。
+
 <a id="how-it-works"></a>
 ## 工作原理
 
