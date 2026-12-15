@@ -23,7 +23,7 @@ When a browser-agent, computer-use, or GUI-agent workflow succeeds on one run an
 
 You can try this trajectory fork inspection workflow directly in the [live demo](https://yuzhang-zhong.github.io/TraceFork/) using the bundled WebArena and VisualWebArena-style library, with no install or database required. Common uses include comparing human vs. model runs, evaluating two models or prompt variants, and debugging a failed browser agent run against a successful one on the same task.
 
-[Where did two browser agents diverge on the same task?](https://yuzhang-zhong.github.io/TraceFork/guide/) The classifieds example shows why reaching the same page can still leave two runs on different paths.
+[Trace two recorded paths](https://yuzhang-zhong.github.io/TraceFork/guide/#exhibit) · [Find the first fork](https://yuzhang-zhong.github.io/TraceFork/guide/#start)
 
 [Does returning to a page mean the paths rejoined?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin) In visualwebarena-classifieds-100, the regression case expects a split around steps 2 and 3 with no rejoin. Inspect the actions after the similar-looking screens. The same page can represent different progress toward a goal.
 
