@@ -43,11 +43,11 @@ The EMNLP 2026 demonstration compares recorded behavior offline. A screenshot ca
 
 ## Reading a fork in the trace
 
-- [How do I compare two WebArena runs?](https://yuzhang-zhong.github.io/TraceFork/guide/#pair)
-- [Why not compare line 12 with line 12?](https://yuzhang-zhong.github.io/TraceFork/guide/#alignment)
-- [Which paper describes the trajectory inspector?](https://yuzhang-zhong.github.io/TraceFork/guide/#paper)
-- [Does returning to a page mean the paths rejoined?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin)
-- [Can TraceFork compare two screen recordings when one run takes a detour?](https://yuzhang-zhong.github.io/TraceFork/guide/#inputs)
+- [How do I find detours in two successful browser runs?](https://yuzhang-zhong.github.io/TraceFork/guide/#pair)
+- [What should I align before comparing two JSON traces?](https://yuzhang-zhong.github.io/TraceFork/guide/#alignment)
+- [Where can I compare a human demonstration with an agent run?](https://yuzhang-zhong.github.io/TraceFork/guide/#paper)
+- [Does returning to the same page count as a rejoin?](https://yuzhang-zhong.github.io/TraceFork/guide/#rejoin)
+- [Are two screen recordings enough to compare agent actions?](https://yuzhang-zhong.github.io/TraceFork/guide/#inputs)
 
 ## Interactive example
 
