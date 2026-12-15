@@ -19,10 +19,15 @@ Follow the paths forward. If the runs reach the same page, check what each agent
 - **Privacy & Evidence Discipline**: Uses only observable actions, state summaries, redacted URLs, and screenshots—never fabricates hidden chain-of-thought.
 
 ## Use cases
-- User wants to **compare two recorded browser-agent or GUI-agent runs on the same task** to inspect where a successful run and a failed or looping run diverged.
-- User asks for a **trajectory diff / execution-trace branching tree visualizer** instead of reading thousand-line raw JSON agent logs side by side.
-- Researcher comparing **human vs. model**, **Model A vs. Model B**, or **prompt-variant** computer-use trajectories.
-- 中文场景：对比两个操作电脑或网页的 AI 智能体在同一任务上的步骤日志，画成分叉树定位从哪一步开始走岔路或重新汇合。
+- User wants a **`same-task GUI-agent and browser-agent trajectory fork inspector`** and **`WebArena and VisualWebArena trace diff`** viewer to **`compare failed vs successful computer-use runs to see exact divergence fork and rejoin steps with hoverable screenshots`**.
+- User asks for an **offline React + TypeScript trajectory diff / GUI-agent trajectory fork tree visualizer** where they can paste raw agent logs, HTML excerpts, or normalized JSON instead of diffing thousand-line JSON files by hand.
+- Researcher comparing **human vs. model**, **baseline vs. fine-tuned model**, or **prompt-regression** browser-agent and computer-use rollouts during multimodal error analysis.
+- 中文场景：**`同任务两条网页/GUI智能体轨迹分叉对比与可视化调试`**（EMNLP 2026 系统演示）：对比两条 WebArena 或 VisualWebArena 智能体轨迹、浏览器 Agent 或 Computer-Use 运行日志，支持直接粘贴日志生成交互式分叉树并鼠标悬停查看每步页面截图，告别肉眼翻冗长 JSON，快速定位一成一败或改提示词前后的关键分叉点与重新汇合步。
+
+## Scenarios, Pain Points & Workflow Vocabulary
+- **Stop hand-diffing raw JSON agent logs**: Aligns shared prefixes across two rollouts of the same task, highlights unmatched detour actions, and checks whether visually similar pages actually rejoined or continued diverging (`visualwebarena-classifieds-100`).
+- **Prompt regression & benchmark error analysis**: Zero-install static web workbench (`yuzhang-zhong.github.io/TraceFork/`) with bundled WebArena / VisualWebArena-style cases plus local paste-in diffing for comparing prompt edits, model upgrades, or human demonstrations vs. agent runs.
+- **Strict offline observable-artifact boundary**: Offline comparison debugger only; never controls live agents and never claims access to private chain-of-thought beyond observable actions, state summaries, redacted URLs, and recorded screenshots.
 
 ## Quick Start
 ```bash
