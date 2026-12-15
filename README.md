@@ -100,12 +100,21 @@ Keep these out of this public repository: `.env*` files or API keys, raw WebAren
 The TraceFork source code is released under the [MIT License](LICENSE). Benchmark-derived trajectories, screenshots, thumbnails, logs, and other third-party artifacts are outside the MIT License and remain governed by their original sources, including WebArena and VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <details>
-<summary>中文速览与常见场景 · Chinese overview</summary>
+<summary>中文速览与场景 · Same-task GUI-agent & browser-agent trace tree overview</summary>
 
 TraceFork（EMNLP 2026 System Demonstrations）是一个用于 GUI 智能体与浏览器 Agent 同任务轨迹对比的可视化工具。
 
 - **定位哪一步走岔**：当同一个网页或桌面任务两次运行结果不同（例如一次成功、一次失败，或人机与不同模型对照）时，自动对齐步骤日志并生成带截图的分叉树，直观看出从哪一步走岔以及后续是否重新汇合。
 - **开箱即用**：内置 WebArena 与 VisualWebArena 示例库，可直接打开[在线演示](https://yuzhang-zhong.github.io/TraceFork/)体验，也支持粘贴规范化 JSON、HTML 摘录与步骤日志离线比对。
+
+### Pairwise GUI-agent & browser agent comparison
+
+TraceFork runs offline same-task trajectory comparison across two GUI-agent, computer-use, or browser agent episodes, aligning raw step logs into an interactive branching tree and failure vs success trace tree with hoverable screenshots.
+
+| Debugging workflow | What the branching tree shows |
+| --- | --- |
+| Same-task trajectory comparison across models or prompts | Aligns two WebArena, VisualWebArena, or custom runs step by step to expose shared prefixes, split points, and whether paths rejoin |
+| Computer-use & browser agent error analysis | Contrasts one failed episode against a passing run on the same task as a failure vs success trace tree using observable actions and screenshots only |
 
 完整说明与本地开发指南见 [简体中文文档 (`README.zh-CN.md`)](README.zh-CN.md)。
 
