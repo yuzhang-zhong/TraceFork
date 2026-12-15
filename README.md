@@ -19,9 +19,9 @@ Yuzhang Zhong and Stephen Xia · [Publication details](https://yuzhang-zhong.git
 
 </div>
 
-When a web or GUI agent succeeds on one run and fails on the next, or when two models tackle the same task, reading raw step logs side by side is slow work. TraceFork aligns two runs of the same task into one branching tree with hoverable screenshots, so you can see the exact step where behavior split apart, inspect unmatched actions, and check whether the runs ever converged again.
+When a browser-agent, computer-use, or GUI-agent workflow succeeds on one run and fails on the next, reading raw step logs side by side is slow work. TraceFork performs same-task trajectory comparison in React by aligning two runs into one interactive branching tree with hoverable screenshots, turning raw logs into a failure vs success trace tree so you can see the exact step where behavior split apart, inspect unmatched actions, and check whether the runs ever converged again.
 
-You can try it directly in the [live demo](https://yuzhang-zhong.github.io/TraceFork/) using the bundled WebArena and VisualWebArena-style library, with no install or database required. Common uses include comparing human vs. model runs, evaluating two models or prompt variants, and debugging a failed run against a successful one on the same task.
+You can try this trajectory fork inspection workflow directly in the [live demo](https://yuzhang-zhong.github.io/TraceFork/) using the bundled WebArena and VisualWebArena-style library, with no install or database required. Common uses include comparing human vs. model runs, evaluating two models or prompt variants, and debugging a failed browser agent run against a successful one on the same task.
 
 [Where did two browser agents diverge on the same task?](https://yuzhang-zhong.github.io/TraceFork/guide/) The classifieds example shows why reaching the same page can still leave two runs on different paths.
 
@@ -30,7 +30,7 @@ You can try it directly in the [live demo](https://yuzhang-zhong.github.io/Trace
 ## How it works
 
 - Browse the bundled WebArena and VisualWebArena-style static trajectory library, or paste raw agent logs, rendered HTML excerpts, normalized JSON, and optional screenshots.
-- Run a deterministic pairwise alignment and diff to score where two same-task runs agree or diverge.
+- Run a deterministic pairwise trajectory fork diff and alignment to score where two same-task runs agree or diverge.
 - Inspect the resulting fork-and-rejoin tree with action nodes, branch structure, and screenshot previews on hover.
 
 TraceFork is strictly an offline comparison tool, not a live agent controller. It works only from observable trace artifacts (actions, target elements, page or state summaries, screenshots, URLs with local origins redacted, and public model outputs already present in released logs) and makes no claim to read private chain-of-thought.
@@ -98,6 +98,18 @@ Keep these out of this public repository: `.env*` files or API keys, raw WebAren
 ## License
 
 The TraceFork source code is released under the [MIT License](LICENSE). Benchmark-derived trajectories, screenshots, thumbnails, logs, and other third-party artifacts are outside the MIT License and remain governed by their original sources, including WebArena and VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<details>
+<summary>中文速览与常见场景 · Chinese overview</summary>
+
+TraceFork（EMNLP 2026 System Demonstrations）是一个用于 GUI 智能体与浏览器 Agent 同任务轨迹对比的可视化工具。
+
+- **定位哪一步走岔**：当同一个网页或桌面任务两次运行结果不同（例如一次成功、一次失败，或人机与不同模型对照）时，自动对齐步骤日志并生成带截图的分叉树，直观看出从哪一步走岔以及后续是否重新汇合。
+- **开箱即用**：内置 WebArena 与 VisualWebArena 示例库，可直接打开[在线演示](https://yuzhang-zhong.github.io/TraceFork/)体验，也支持粘贴规范化 JSON、HTML 摘录与步骤日志离线比对。
+
+完整说明与本地开发指南见 [简体中文文档 (`README.zh-CN.md`)](README.zh-CN.md)。
+
+</details>
 
 ## Related projects
 
