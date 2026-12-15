@@ -100,21 +100,33 @@ Keep these out of this public repository: `.env*` files or API keys, raw WebAren
 The TraceFork source code is released under the [MIT License](LICENSE). Benchmark-derived trajectories, screenshots, thumbnails, logs, and other third-party artifacts are outside the MIT License and remain governed by their original sources, including WebArena and VisualWebArena. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <details>
-<summary>中文速览与场景 · Same-task GUI-agent & browser-agent trace tree overview</summary>
+<summary>中文速览与常见调试场景 · Pairwise GUI-agent & browser-agent trajectory debugger guide</summary>
 
-TraceFork（EMNLP 2026 System Demonstrations）是一个用于 GUI 智能体与浏览器 Agent 同任务轨迹对比的可视化工具。
+TraceFork（EMNLP 2026 System Demonstrations 系统演示仓库）是一款面向WebArena和Computer-Use研究、开源（MIT 源码许可）的 React 与 TypeScript 网页端调试器（网页调试器、轨迹调试器与交互式双轨迹差异调试器），专门用于能做多模态GUI Agent轨迹对比、网页智能体与浏览器智能体（浏览器Agent、网页Agent、电脑操控智能体、电脑操作Agent）同任务两条运行轨迹的离线轨迹可视化与差异对齐。
 
-- **定位哪一步走岔**：当同一个网页或桌面任务两次运行结果不同（例如一次成功、一次失败，或人机与不同模型对照）时，自动对齐步骤日志并生成带截图的分叉树，直观看出从哪一步走岔以及后续是否重新汇合。
-- **开箱即用**：内置 WebArena 与 VisualWebArena 示例库，可直接打开[在线演示](https://yuzhang-zhong.github.io/TraceFork/)体验，也支持粘贴规范化 JSON、HTML 摘录与步骤日志离线比对。
+### 典型轨迹调试与评测场景（中文速览）
 
-### Pairwise GUI-agent & browser agent comparison
+- **把两条轨迹对齐成分叉树并悬停看截图**：这款带悬停截图预览的轨迹对齐网页调试器清晰呈现分叉与重新汇合：开源网页调试器能把两条WebArena轨迹对齐成分叉树，还能悬停看每一步截图（面向网页智能体研究者的 React 轨迹对比器，支持截图悬停查分叉、悬停截图、悬停查看截图与鼠标悬停预览截图）。当同一个VisualWebArena任务跑两次一成一败时，不用翻冗长日志，可直接可视化对比两条轨迹是在哪一步分叉，快速定位同任务双轨迹的关键分歧步、分叉点、执行分叉以及分叉和汇合点（轨迹分叉与汇合、分叉汇合），能清楚展示两条浏览器Agent轨迹在哪里分叉、又在哪里重新汇合。
+- **粘贴日志生成分叉树，告别肉眼翻 JSON**：做GUI智能体误差分析时翻原始JSON太痛苦，这款支持粘贴日志做轨迹diff的React工具与对比工具可替代肉眼翻JSON。研究者既可以浏览内置示例库，也可以导入 WebArena 日志、直接粘贴 Agent 日志生成分叉树或粘贴轨迹文本，将两条浏览器智能体运行日志快速对齐并转成交互式分叉树，交互式审查网页操作回放，一眼看出它们分道扬镳的具体动作和状态变化，便于针对同一个任务成功与失败（成功和失败）两个运行轨迹开展差异调试并找出调试失败原因。
+- **提示词改动回归、不同模型与基线微调对比**：在多模态评测、误差分析与回归测试中，适合对比不同模型同任务网页Agent行为，评估提示词改动或提示词更新对动作轨迹与轨迹影响，查看两次执行在哪些页面状态产生分歧或出现浏览器Agent偏移；同样可作为现成的分叉树轨迹可视化项目与开源项目，能并排对齐两条运行轨迹，对比基线模型和微调模型（基线与微调版本）在 WebArena 上的执行路径与行为差异，或对齐并对比Computer-Use智能体双轨迹。
+- **严格的双轨迹离线边界**：TraceFork 仅针对两条已完成录制的同任务轨迹做离线轨迹差异对比，不介入在线智能体实时控制，也不读取或推断未公开的私有思维链（private chain-of-thought），所有分析均基于可观测动作、目标元素、页面状态摘要与截图。
 
-TraceFork runs offline same-task trajectory comparison across two GUI-agent, computer-use, or browser agent episodes, aligning raw step logs into an interactive branching tree and failure vs success trace tree with hoverable screenshots.
+### 常见调试问答（中文 Q&A）
 
-| Debugging workflow | What the branching tree shows |
+- **我改了一点提示词后网页Agent就失败了，有什么工具能把改动前后的同任务轨迹放一起对比？**
+  可将改动前后的两条同任务日志或规范化 JSON 直接导入这款交互式可视化工具，系统会自动对齐公共前缀并在首个动作或状态分歧处展开分叉分支。
+- **想要能做多模态GUI Agent轨迹对比的网页端调试器，最好能直接鼠标悬停预览每步页面截图，是否需要额外部署后端？**
+  无需数据库或后端即可使用静态示例库或本地粘贴比对，包含截图引用的轨迹在树节点上直接支持鼠标悬停预览。
+
+### Pairwise GUI-agent & browser-agent trajectory debugger scenarios (English)
+
+TraceFork (EMNLP 2026 System Demonstrations) is an open-source, browser-based React and TypeScript trajectory divergence viewer, trace visualizer, and visual debugger built specifically for doing offline pairwise comparison across and between two same-task rollouts of multimodal GUI agents, browser agents, and computer-use agents. Instead of diffing raw action JSON files by hand during benchmarks, this interactive web debugger aligns two trajectories and shows divergence forks and trajectory rejoins between aligned action sequences so you can visually compare a passing rollout against a failing rollout and know why one succeeded while another diverged, drifted, or broke.
+
+| Debugging scenario | What the interactive branching tree renders |
 | --- | --- |
-| Same-task trajectory comparison across models or prompts | Aligns two WebArena, VisualWebArena, or custom runs step by step to expose shared prefixes, split points, and whether paths rejoin |
-| Computer-use & browser agent error analysis | Contrasts one failed episode against a passing run on the same task as a failure vs success trace tree using observable actions and screenshots only |
+| Same-task passing vs. failing error analysis | Aligns two WebArena, VisualWebArena, or computer-use executions to visualize aligned action sequences, spot divergence forks and trajectory rejoins between traces, and inspect action drift |
+| Baseline vs. fine-tuned & prompt regression benchmarks | Compares a baseline rollout against a fine-tuned model or changed prompt on the same task, showing how actions and states changed step by step while supporting hoverable step screenshots without reading long raw JSON logs |
+| Paste-in offline trace viewer boundary | Strictly compares two recorded trajectories from observable actions, HTML/state summaries, and screenshots; never controls live agents and never claims access to private chain-of-thought |
 
 完整说明与本地开发指南见 [简体中文文档 (`README.zh-CN.md`)](README.zh-CN.md)。
 
