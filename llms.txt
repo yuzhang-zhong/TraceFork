@@ -1,6 +1,6 @@
 # TraceFork (yuzhang-zhong/TraceFork)
 
-> TraceFork aligns two recorded GUI or web agent trajectories and draws their paths as a branching tree. You can compare actions, inspect screenshots and check whether the paths meet again in WebArena and VisualWebArena examples.
+> Compare GUI agent trajectories for free with TraceFork. Align two runs and inspect screenshots, actions, forks and rejoins in the bundled static demo.
 > TraceFork 将同一任务的两条 GUI 或网页智能体轨迹对齐，画成分叉树。用内置 WebArena 与 VisualWebArena 示例，可以逐步对照动作、查看截图，并检查分开的路径有没有再次汇合。
 
 ## Key Facts & Verifiable Scope
