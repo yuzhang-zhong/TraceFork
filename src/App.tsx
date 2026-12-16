@@ -111,12 +111,13 @@ const copy = {
     guide: "帮助",
     guideTitle: "TraceFork mini guide",
     guideClose: "关闭",
-    guidePercent: "百分数",
-    guidePercentBody: "节点上的百分数是当前对齐步骤的 divergence score，越高表示两条轨迹在动作、目标、状态或视觉帧上越不一致。",
+    guidePercent: "数字",
+    guidePercentBody: "差异条上的数字是这一步两条轨迹的差异分（0–100）：动作、点的元素、页面状态越不一样，分越高。",
     guideGeometry: "路径",
     guideGeometryBody: "箭头始终表示时间顺序。两条路径重叠表示状态转移接近；横向分开表示分叉；后续重新靠近表示可能回归。",
     guideUse: "用法",
-    guideUseBody: "右侧可以搜索任务、点选典型案例或粘贴 trajectory。悬停节点可并排看两条轨迹；点逐步偏移条可跳到对应步骤。",
+    guideUseBody: "右侧选任务或案例，也可以粘贴自己的轨迹。鼠标放到卡片上，A 和 B 这一步会并排显示。",
+    guideMore: "研究子集",
     pasteTitle: "粘贴解析 trajectory",
     libraryTitle: "搜索轨迹库并生成对比",
     language: "EN",
@@ -196,8 +197,8 @@ const copy = {
     peak: "最大偏移",
     matchedSteps: "一致步骤",
     whyDiffer: "差异来源",
-    stepStrip: "逐步偏移",
-    stepStripHint: "点一步可在树上定位",
+    stepStrip: "逐步差异",
+    stepStripHint: "点一步，在下面定位",
     stepWord: "步",
     noFork: "未分叉",
     atStep: "第 {n} 步",
@@ -209,7 +210,9 @@ const copy = {
     filterTitle: "按诊断筛选",
     frequentTerms: "常见动作词",
     legendSame: "合并 = 两条轨迹这一步一致",
-    legendMissing: "虚线 = 一方没有对应步骤",
+    legendMissing: "虚线 = 这一步缺失",
+    endsWith: "结束于",
+    stepsUnit: "步",
     action: "动作",
     url: "页面",
     differs: "不同",
@@ -223,12 +226,13 @@ const copy = {
     guide: "Guide",
     guideTitle: "TraceFork mini guide",
     guideClose: "Close",
-    guidePercent: "Percentages",
-    guidePercentBody: "The percentage on a node is the divergence score for the aligned step. Higher means the two runs disagree more in action, target, state, or visual frame.",
+    guidePercent: "Numbers",
+    guidePercentBody: "The number above each bar is that step's difference score (0–100). It rises when the two runs differ in action, element or page state.",
     guideGeometry: "Paths",
     guideGeometryBody: "Arrows always show time order. Overlap means similar state transitions; horizontal separation means divergence; later narrowing means possible rejoin.",
     guideUse: "How to use",
-    guideUseBody: "Use the right rail to search tasks, pick a research case, or paste a trajectory. Hover a node to see both runs side by side; click a bar in the step strip to jump to that step.",
+    guideUseBody: "Pick a task or case on the right, or paste your own runs. Hover a card to see A and B side by side for that step.",
+    guideMore: "Research subsets",
     pasteTitle: "Paste and parse trajectory",
     libraryTitle: "Search trajectory library and compare",
     language: "中文",
@@ -308,8 +312,8 @@ const copy = {
     peak: "Peak divergence",
     matchedSteps: "Matched steps",
     whyDiffer: "Where they differ",
-    stepStrip: "Divergence by step",
-    stepStripHint: "Click a step to find it in the tree",
+    stepStrip: "Difference by step",
+    stepStripHint: "Click a step to locate it below",
     stepWord: "steps",
     noFork: "No fork",
     atStep: "step {n}",
@@ -321,7 +325,9 @@ const copy = {
     filterTitle: "Filter by diagnosis",
     frequentTerms: "Frequent action terms",
     legendSame: "Merged = both runs agree",
-    legendMissing: "Dashed = no counterpart step",
+    legendMissing: "Dashed = step missing",
+    endsWith: "ends with",
+    stepsUnit: "steps",
     action: "Action",
     url: "Page",
     differs: "differs",
@@ -343,12 +349,6 @@ const diagnoseDimensions: Array<{ value: AgentDiagnoseDimension; labels: Record<
   { value: "state_transition", labels: { zh: "状态转移 / 循环", en: "State transition / loops" } },
   { value: "visual_evidence", labels: { zh: "视觉证据", en: "Visual evidence" } },
 ];
-
-type ActionChip = {
-  term: string;
-  count: number;
-  active: boolean;
-};
 
 function uniqueTraceB(task: GuiAgentTask, traceAId: string, traceBId: string): GuiAgentTrace {
   const traceA = task.traces.find((trace) => trace.traceId === traceAId) ?? task.traces[0];
@@ -454,14 +454,11 @@ function isComparableTask(task: GuiAgentTask): boolean {
   return task.traces.length >= 2;
 }
 
-function taskRunSummary(task: GuiAgentTask, language: Language): string {
-  if (task.traces.length === 0) return language === "zh" ? "点击加载 runs" : "Click to load runs";
-  const humanCount = task.traces.filter((trace) => trace.actorType === "human" || trace.agentKind === "human").length;
-  const modelCount = task.traces.length - humanCount;
-  const successCount = task.traces.filter((trace) => trace.outcome === "success").length;
-  const failedCount = task.traces.filter((trace) => trace.outcome === "failed").length;
-  const outcome = successCount || failedCount ? `${successCount} success / ${failedCount} failed` : "outcome unknown";
-  return `${task.traces.length} runs · ${modelCount} model / ${humanCount} human · ${outcome}`;
+function taskMeta(task: GuiAgentTask, language: Language): string {
+  const where = task.site || task.domain;
+  const runs = task.traces.length;
+  const count = runs ? (language === "zh" ? `${runs} 条轨迹` : `${runs} runs`) : "";
+  return compactMeta([where, count]);
 }
 
 function taskSourceLabel(task: GuiAgentTask): string {
@@ -479,46 +476,6 @@ function taskQuestion(task: GuiAgentTask, max = 170): string {
 function tasksFromDiagnosticRows(rows: DiagnosticTaskRow[], taskPool: GuiAgentTask[]): GuiAgentTask[] {
   const byId = new Map(taskPool.map((task) => [task.taskId, task]));
   return rows.map((row) => byId.get(row.taskId)).filter((task): task is GuiAgentTask => Boolean(task));
-}
-
-function normalizeChipTerm(term: string): string {
-  return term
-    .replace(/\b(?:observable|target|browser|navigate|internal|role|label|text|attr|page|action)\b/gi, " ")
-    .replace(/[^a-z0-9+ -]+/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function chipTermFromActionTerm(term: string): string | null {
-  const normalized = normalizeChipTerm(term);
-  if (!normalized) return null;
-  const parts = normalized.split(/\s+/).filter((part) => part.length > 2);
-  if (parts.length === 0) return null;
-  return parts.slice(0, 4).join(" ");
-}
-
-function buildActionChips(rows: DiagnosticTaskRow[], selectedTaskId: string, activeTerm: string): ActionChip[] {
-  const selected = rows.find((row) => row.taskId === selectedTaskId);
-  const orderedRows = selected ? [selected, ...rows.filter((row) => row.taskId !== selectedTaskId)] : rows;
-  const counts = new Map<string, number>();
-  orderedRows.slice(0, 160).forEach((row, rowIndex) => {
-    const terms = [...row.actionTerms, ...row.stateTerms.slice(0, 4)];
-    terms.forEach((term) => {
-      const chip = chipTermFromActionTerm(term);
-      if (!chip || chip.length < 3 || chip.length > 34) return;
-      const weight = row.taskId === selectedTaskId ? 4 : rowIndex < 16 ? 2 : 1;
-      counts.set(chip, (counts.get(chip) ?? 0) + weight);
-    });
-  });
-  const active = activeTerm.toLowerCase();
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 18)
-    .map(([term, count]) => ({
-      term,
-      count,
-      active: Boolean(active && term.toLowerCase().includes(active)),
-    }));
 }
 
 function staticPathForTask(task: GuiAgentTask): string | undefined {
@@ -636,6 +593,38 @@ function summarizeRun(trace: GuiAgentTrace): RunSummary {
   };
 }
 
+function reasonKey(comparison: StepComparison): string {
+  if (!comparison.textStep || !comparison.visionStep) return "missing_counterpart";
+  if (comparison.divergenceType && reasonLabels[comparison.divergenceType]) return comparison.divergenceType;
+  if (comparison.actionTypeDiff) return "operation_mismatch";
+  if (comparison.targetElementDiff >= 0.5) return "target_mismatch";
+  if (comparison.stateSemanticDistance >= 0.26) return "state_transition_mismatch";
+  return "other";
+}
+
+function buildVerdict(alignment: AlignmentSummary, comparisons: StepComparison[], language: Language): { main: string; detail: string } {
+  const zh = language === "zh";
+  const { firstFork: fork, rejoin } = alignment;
+  let main: string;
+  if (fork === null) main = zh ? "两条轨迹每一步都一致。" : "The two runs agree at every step.";
+  else if (rejoin !== null) main = zh ? `第 ${fork} 步分开，第 ${rejoin} 步合回。` : `They split at step ${fork} and rejoin at step ${rejoin}.`;
+  else main = zh ? `第 ${fork} 步${fork === 1 ? "就" : ""}分开，之后没有再合回来。` : `They split at step ${fork} and never rejoin.`;
+  const peak = comparisons.find((comparison) => comparison.stepIndex === alignment.peakStep);
+  if (fork === null || !peak) return { main, detail: "" };
+  let why: string;
+  if (!peak.textStep) why = zh ? "A 没有这一步" : "A has no step here";
+  else if (!peak.visionStep) why = zh ? "B 没有这一步" : "B has no step here";
+  else {
+    const key = reasonKey(peak);
+    why = key === "other" ? "" : (reasonLabels[key] ?? reasonLabels.other)[language];
+  }
+  const pct = compactPercent(peak.divergenceScore);
+  const detail = zh
+    ? `差别最大在第 ${peak.stepIndex} 步（${pct}）${why ? `：${why}` : ""}。`
+    : `Biggest gap at step ${peak.stepIndex} (${pct})${why ? `: ${why}` : ""}.`;
+  return { main, detail };
+}
+
 function summarizeAlignment(analysis: GuiTraceAnalysis): AlignmentSummary {
   const comparisons = analysis.comparisons;
   const matched = comparisons.filter(
@@ -649,18 +638,7 @@ function summarizeAlignment(analysis: GuiTraceAnalysis): AlignmentSummary {
   comparisons
     .filter((comparison) => comparison.event !== "stable" && comparison.event !== "rejoined")
     .forEach((comparison) => {
-      const key =
-        !comparison.textStep || !comparison.visionStep
-          ? "missing_counterpart"
-          : comparison.divergenceType && reasonLabels[comparison.divergenceType]
-            ? comparison.divergenceType
-            : comparison.actionTypeDiff
-              ? "operation_mismatch"
-              : comparison.targetElementDiff >= 0.5
-                ? "target_mismatch"
-                : comparison.stateSemanticDistance >= 0.26
-                  ? "state_transition_mismatch"
-                  : "other";
+      const key = reasonKey(comparison);
       reasonCounts.set(key, (reasonCounts.get(key) ?? 0) + 1);
     });
   const firstFork =
@@ -759,19 +737,6 @@ function App() {
     const visibleRows = diagnosticRows.filter((row) => visibleIds.has(row.taskId));
     return visibleRows.length ? visibleRows : diagnosticRows;
   }, [diagnosticRows, searchResults]);
-  const embeddingRows = useMemo(
-    () =>
-      rankDiagnosticRows(visibleDiagnosticRows, {
-        dimension: diagnoseDimension,
-        minScore: Math.min(2, Number(diagnoseMinScore) || 2),
-        taskQuery: query,
-      }),
-    [diagnoseDimension, diagnoseMinScore, query, visibleDiagnosticRows],
-  );
-  const actionChips = useMemo(
-    () => buildActionChips(embeddingRows.length ? embeddingRows : diagnosticRows, selectedTask.taskId, diagnosePattern),
-    [diagnosePattern, diagnosticRows, embeddingRows, selectedTask.taskId],
-  );
 
   async function hydrateTask(task: GuiAgentTask): Promise<GuiAgentTask> {
     if (task.traces.length >= 2 && task.traces.every((trace) => trace.steps.length > 0)) return task;
@@ -966,10 +931,6 @@ function App() {
     runDiagnoseSearch();
   }
 
-  function handleActionTermSelect(term: string) {
-    setDiagnosePattern(term);
-  }
-
   async function chooseResearchCase(caseRow: ResearchCase) {
     const indexedTask =
       tasks.find((task) => task.taskId === caseRow.taskId) ??
@@ -1001,6 +962,7 @@ function App() {
   const summaryA = useMemo(() => summarizeRun(traceA), [traceA]);
   const summaryB = useMemo(() => summarizeRun(traceB), [traceB]);
   const alignment = useMemo(() => summarizeAlignment(analysis), [analysis]);
+  const verdict = useMemo(() => buildVerdict(alignment, analysis.comparisons, language), [alignment, analysis, language]);
   const comparisonByStep = useMemo(
     () => new Map(analysis.comparisons.map((comparison) => [comparison.stepIndex, comparison])),
     [analysis],
@@ -1022,12 +984,6 @@ function App() {
             <p>{t.subtitle}</p>
           </div>
           <nav className="topbar-actions" aria-label="TraceFork links">
-            <a className="experiment-link" href="?experiment=gold">
-              Gold
-            </a>
-            <a className="experiment-link" href="?experiment=pilot">
-              Pilot
-            </a>
             <button className="guide-toggle" type="button" aria-label={t.guide} aria-expanded={guideOpen} onClick={() => setGuideOpen((open) => !open)}>
               {t.guide}
             </button>
@@ -1056,6 +1012,12 @@ function App() {
               <div>
                 <dt>{t.guideUse}</dt>
                 <dd>{t.guideUseBody}</dd>
+              </div>
+              <div>
+                <dt>{t.guideMore}</dt>
+                <dd>
+                  <a href="?experiment=gold">Gold</a> · <a href="?experiment=pilot">Pilot</a>
+                </dd>
               </div>
             </dl>
           </div>
@@ -1098,81 +1060,14 @@ function App() {
 
         {hasGenerated ? (
           <section className="compare-summary" aria-label={t.whyDiffer}>
-            <table className="run-table">
-              <thead>
-                <tr>
-                  <th scope="col" />
-                  <th scope="col" className="col-a">
-                    <i aria-hidden="true" />A <small>{runRole(traceA)}</small>
-                  </th>
-                  <th scope="col" className="col-b">
-                    <i aria-hidden="true" />B <small>{runRole(traceB)}</small>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">{t.outcome}</th>
-                  <td className={`outcome-${summaryA.outcome ?? "unknown"}`}>{outcomeLabel(summaryA.outcome, language)}</td>
-                  <td className={`outcome-${summaryB.outcome ?? "unknown"}`}>{outcomeLabel(summaryB.outcome, language)}</td>
-                </tr>
-                <tr>
-                  <th scope="row">{t.stepsLabel}</th>
-                  <td className="num">{summaryA.steps}</td>
-                  <td className="num">{summaryB.steps}</td>
-                </tr>
-                <tr>
-                  <th scope="row">{t.actionMix}</th>
-                  <td>
-                    <MixList mix={summaryA.mix} />
-                  </td>
-                  <td>
-                    <MixList mix={summaryB.mix} />
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row">{t.lastStep}</th>
-                  <td className="last-step">{summaryA.last}</td>
-                  <td className="last-step">{summaryB.last}</td>
-                </tr>
-              </tbody>
-            </table>
-            <dl className="alignment-facts">
-              <div>
-                <dt>{t.firstFork}</dt>
-                <dd>{stepRef(alignment.firstFork, language, t.noFork)}</dd>
-              </div>
-              <div>
-                <dt>{t.rejoinAt}</dt>
-                <dd>{alignment.rejoin !== null ? stepRef(alignment.rejoin, language, t.noRejoin) : alignment.firstFork === null ? "—" : t.noRejoin}</dd>
-              </div>
-              <div>
-                <dt>{t.matchedSteps}</dt>
-                <dd>
-                  <span className="num">{alignment.matched}</span>
-                  <span className="of"> / {alignment.total}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>{t.peak}</dt>
-                <dd>
-                  <span className="num">{compactPercent(alignment.peakScore)}</span>
-                  {alignment.peakStep !== null ? <span className="of"> · {stepRef(alignment.peakStep, language, "")}</span> : null}
-                </dd>
-              </div>
-              {alignment.reasons.length ? (
-                <div className="reasons">
-                  <dt>{t.whyDiffer}</dt>
-                  <dd>
-                    {alignment.reasons.slice(0, 4).map((reason) => (
-                      <span key={reason.key}>
-                        {(reasonLabels[reason.key] ?? reasonLabels.other)[language]} <b>{reason.count}</b>
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
+            <div className="verdict">
+              <p className="verdict-main">{verdict.main}</p>
+              {verdict.detail ? <p className="verdict-detail">{verdict.detail}</p> : null}
+            </div>
+            <div className="run-lines">
+              <RunLine lane="a" language={language} summary={summaryA} />
+              <RunLine lane="b" language={language} summary={summaryB} />
+            </div>
             <DivergenceStrip
               comparisons={analysis.comparisons}
               focusStep={focusStep}
@@ -1293,7 +1188,7 @@ function App() {
               <input aria-label={t.search} value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={t.searchPlaceholder} />
               <button type="submit">{language === "zh" ? "搜索" : "Search"}</button>
             </form>
-            <details className="diagnose-panel" open>
+            <details className="diagnose-panel">
               <summary>
                 <span>{t.filterTitle}</span>
                 <small>AgentDiagnose</small>
@@ -1323,25 +1218,6 @@ function App() {
                   <span>{t.diagnosePattern}</span>
                   <input value={diagnosePattern} onChange={(event) => setDiagnosePattern(event.currentTarget.value)} placeholder={t.diagnosePatternPlaceholder} />
                 </label>
-                {actionChips.length ? (
-                  <div className="term-list" aria-label={t.frequentTerms}>
-                    <span className="term-list-title">{t.frequentTerms}</span>
-                    <div>
-                      {actionChips.map((chip) => (
-                        <button
-                          aria-pressed={chip.active}
-                          className={chip.active ? "term active" : "term"}
-                          key={chip.term}
-                          type="button"
-                          onClick={() => handleActionTermSelect(chip.term)}
-                        >
-                          {chip.term}
-                          <small>{chip.count}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
                 <button className="secondary-button diagnose-apply" type="button" onClick={handleDiagnoseSearch}>
                   {t.diagnoseApply}
                 </button>
@@ -1350,9 +1226,7 @@ function App() {
             <div className="library-count-strip">
               <strong>{searchResults.length}</strong>
               <span>
-                {language === "zh"
-                  ? `个任务 · 显示 ${Math.min(searchResults.length, visibleSearchResultLimit)}`
-                  : `tasks · showing ${Math.min(searchResults.length, visibleSearchResultLimit)}`}
+{language === "zh" ? "个任务" : "tasks"}
               </span>
             </div>
             <div className="task-results" aria-live="polite">
@@ -1366,7 +1240,7 @@ function App() {
                   onClick={() => void chooseTask(task)}
                 >
                   <strong>{taskQuestion(task, 155)}</strong>
-                  <small>{compactMeta([taskSourceLabel(task), taskRunSummary(task, language)])}</small>
+                  <small>{taskMeta(task, language)}</small>
                 </button>
               ))}
             </div>
@@ -1420,16 +1294,22 @@ function App() {
   );
 }
 
-function MixList({ mix }: { mix: Array<[string, number]> }) {
-  if (!mix.length) return <span className="muted">—</span>;
+function RunLine({ lane, language, summary }: { lane: "a" | "b"; language: Language; summary: RunSummary }) {
+  const t = copy[language];
+  const known = summary.outcome === "success" || summary.outcome === "failed";
   return (
-    <span className="mix-list">
-      {mix.slice(0, 4).map(([action, count]) => (
-        <span key={action}>
-          {action} <b>{count}</b>
+    <p className={`run-line run-${lane}`}>
+      <span className="run-line-head">
+        <b>{lane.toUpperCase()}</b>
+        <span className="num">{summary.steps}</span> {t.stepsUnit}
+        {known ? <span className={`run-outcome outcome-${summary.outcome}`}>{outcomeLabel(summary.outcome, language)}</span> : null}
+      </span>
+      {summary.last ? (
+        <span className="run-line-end">
+          {t.endsWith} <span>{summary.last}</span>
         </span>
-      ))}
-    </span>
+      ) : null}
+    </p>
   );
 }
 
@@ -1550,7 +1430,6 @@ function SplitPathCanvas({
         <span className="legend-b">
           <i />B
         </span>
-        <span>{t.legendSame}</span>
         <span>{t.legendMissing}</span>
       </div>
       <svg className="path-lines" viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true">
@@ -1566,15 +1445,6 @@ function SplitPathCanvas({
           <path className={`path-line lane-${edge.lane} emphasis-${edge.emphasis}`} d={edgePath(edge)} key={edge.id} markerEnd={`url(#arrow-${edge.lane})`} />
         ))}
       </svg>
-      {layout.markers.map((marker) => {
-        const place = placeMarker(marker, layout.nodes);
-        return (
-          <div className={`event-marker ${marker.event}`} key={marker.id} style={{ left: place.x, top: place.y }} title={marker.label}>
-            <span className="marker-score">{compactPercent(marker.score)}</span>
-            {place.roomy ? <span className="marker-label">{marker.label}</span> : null}
-          </div>
-        );
-      })}
       {layout.nodes.map((node) => (
         <PathCard
           comparison={comparisonByStep.get(node.stepIndex)}
@@ -1600,21 +1470,6 @@ function SplitPathCanvas({
       ) : null}
     </div>
   );
-}
-
-function placeMarker(marker: NonNullable<ReturnType<typeof buildSplitPathLayout>>["markers"][number], nodes: CanvasNode[]): { x: number; y: number; roomy: boolean } {
-  const step = Number(marker.id.replace("marker-", ""));
-  const a = nodes.find((node) => node.lane === "a" && node.stepIndex === step);
-  const b = nodes.find((node) => node.lane === "b" && node.stepIndex === step);
-  if (!a || !b) return { x: marker.x, y: marker.y, roomy: false };
-  const [left, right] = a.x <= b.x ? [a, b] : [b, a];
-  const gap = right.x - (left.x + left.width);
-  const centerY = (a.y + a.height / 2 + b.y + b.height / 2) / 2;
-  if (gap >= 48) {
-    return { x: left.x + left.width + gap / 2, y: centerY, roomy: gap >= 200 };
-  }
-  const bottom = Math.max(a.y + a.height, b.y + b.height);
-  return { x: (left.x + left.width + right.x) / 2, y: bottom + 16, roomy: false };
 }
 
 function PathCard({
