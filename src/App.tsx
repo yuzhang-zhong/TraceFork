@@ -1468,6 +1468,7 @@ function DivergenceStrip({
               type="button"
               onClick={() => onSelect(comparison.stepIndex)}
             >
+              {comparisons.length <= 16 ? <b>{Math.round(comparison.divergenceScore * 100)}</b> : null}
               <i style={{ height: `${Math.max(3, Math.round(comparison.divergenceScore * 44))}px` }} />
               <span>{showLabel ? comparison.stepIndex : ""}</span>
             </button>
@@ -1500,7 +1501,7 @@ function SplitPathCanvas({
   traceB: GuiAgentTrace;
 }) {
   const t = copy[language];
-  const [preview, setPreview] = useState<{ node: CanvasNode; left: number; top: number } | null>(null);
+  const [preview, setPreview] = useState<{ node: CanvasNode; left: number; top: number; width: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1516,15 +1517,28 @@ function SplitPathCanvas({
       return;
     }
     const rect = element.getBoundingClientRect();
-    const width = Math.min(720, window.innerWidth - 24);
+    const gap = 12;
+    const ideal = Math.min(720, window.innerWidth - 24);
     const height = Math.min(560, window.innerHeight - 24);
-    const preferRight = node.lane !== "b";
-    const fitsBeside = window.innerWidth > width + rect.width + 48;
-    const rawLeft = fitsBeside ? (preferRight ? rect.right + 12 : rect.left - width - 12) : (window.innerWidth - width) / 2;
-    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rawLeft));
-    const rawTop = fitsBeside ? rect.top - 60 : rect.bottom + 10;
-    const top = Math.max(12, Math.min(window.innerHeight - height - 12, rawTop));
-    setPreview({ node, left, top });
+    const spaceRight = window.innerWidth - rect.right - gap * 2;
+    const spaceLeft = rect.left - gap * 2;
+    const sides = node.lane === "b" ? (["left", "right"] as const) : (["right", "left"] as const);
+    const side = sides.find((candidate) => (candidate === "right" ? spaceRight : spaceLeft) >= Math.min(ideal, 520));
+    let left: number;
+    let top: number;
+    let width = ideal;
+    if (side) {
+      width = Math.min(ideal, side === "right" ? spaceRight : spaceLeft);
+      left = side === "right" ? rect.right + gap : rect.left - width - gap;
+      top = rect.top - 40;
+    } else {
+      left = (window.innerWidth - width) / 2;
+      const below = window.innerHeight - rect.bottom - gap;
+      top = below >= 280 || below >= rect.top ? rect.bottom + gap : rect.top - height - gap;
+    }
+    left = Math.max(gap, Math.min(window.innerWidth - width - gap, left));
+    top = Math.max(gap, Math.min(window.innerHeight - height - gap, top));
+    setPreview({ node, left, top, width });
   }
 
   return (
@@ -1552,12 +1566,15 @@ function SplitPathCanvas({
           <path className={`path-line lane-${edge.lane} emphasis-${edge.emphasis}`} d={edgePath(edge)} key={edge.id} markerEnd={`url(#arrow-${edge.lane})`} />
         ))}
       </svg>
-      {layout.markers.map((marker) => (
-        <div className={`event-marker ${marker.event}`} key={marker.id} style={{ left: marker.x, top: marker.y }}>
-          <span className="marker-score">{compactPercent(marker.score)}</span>
-          <span className="marker-label">{marker.label}</span>
-        </div>
-      ))}
+      {layout.markers.map((marker) => {
+        const place = placeMarker(marker, layout.nodes);
+        return (
+          <div className={`event-marker ${marker.event}`} key={marker.id} style={{ left: place.x, top: place.y }} title={marker.label}>
+            <span className="marker-score">{compactPercent(marker.score)}</span>
+            {place.roomy ? <span className="marker-label">{marker.label}</span> : null}
+          </div>
+        );
+      })}
       {layout.nodes.map((node) => (
         <PathCard
           comparison={comparisonByStep.get(node.stepIndex)}
@@ -1576,12 +1593,28 @@ function SplitPathCanvas({
           left={preview.left}
           node={preview.node}
           top={preview.top}
+          width={preview.width}
           traceA={traceA}
           traceB={traceB}
         />
       ) : null}
     </div>
   );
+}
+
+function placeMarker(marker: NonNullable<ReturnType<typeof buildSplitPathLayout>>["markers"][number], nodes: CanvasNode[]): { x: number; y: number; roomy: boolean } {
+  const step = Number(marker.id.replace("marker-", ""));
+  const a = nodes.find((node) => node.lane === "a" && node.stepIndex === step);
+  const b = nodes.find((node) => node.lane === "b" && node.stepIndex === step);
+  if (!a || !b) return { x: marker.x, y: marker.y, roomy: false };
+  const [left, right] = a.x <= b.x ? [a, b] : [b, a];
+  const gap = right.x - (left.x + left.width);
+  const centerY = (a.y + a.height / 2 + b.y + b.height / 2) / 2;
+  if (gap >= 48) {
+    return { x: left.x + left.width + gap / 2, y: centerY, roomy: gap >= 200 };
+  }
+  const bottom = Math.max(a.y + a.height, b.y + b.height);
+  return { x: (left.x + left.width + right.x) / 2, y: bottom + 16, roomy: false };
 }
 
 function PathCard({
@@ -1723,6 +1756,7 @@ function FloatingNodePreview({
   language,
   left,
   top,
+  width,
   traceA,
   traceB,
 }: {
@@ -1731,6 +1765,7 @@ function FloatingNodePreview({
   language: Language;
   left: number;
   top: number;
+  width: number;
   traceA: GuiAgentTrace;
   traceB: GuiAgentTrace;
 }) {
@@ -1741,7 +1776,7 @@ function FloatingNodePreview({
   const imageA = displayableImageRef(visualOf(stepA) ?? node.imageA);
   const imageB = displayableImageRef(visualOf(stepB) ?? node.imageB);
   return (
-    <div className="node-popover floating-preview" role="tooltip" style={{ left, top }}>
+    <div className="node-popover floating-preview" role="tooltip" style={{ left, top, width }}>
       <div className="node-popover-header">
         <strong>
           {language === "zh" ? `第 ${node.stepIndex} 步` : `Step ${node.stepIndex}`}

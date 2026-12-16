@@ -489,8 +489,8 @@ select {
   align-items: stretch;
   justify-content: flex-end;
   min-width: 10px;
-  max-width: 34px;
-  height: 64px;
+  max-width: 56px;
+  height: 80px;
   padding: 0;
   border: 0;
   background: none;
@@ -501,6 +501,16 @@ select {
   border-radius: 2px 2px 0 0;
   background: #d9d6ce;
   transition: background 120ms ease;
+}
+
+.step-bar b {
+  padding-bottom: 3px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
 }
 
 .step-bar span {
@@ -1424,6 +1434,11 @@ select {
     height: auto;
     border-top: 1px solid var(--line);
     border-left: 0;
+  }
+
+  .task-results {
+    max-height: 70vh;
+    overflow-y: auto;
   }
 }
 
