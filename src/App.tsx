@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnalystPilotApp } from "./experiments/analyst-pilot/AnalystPilotApp.js";
 import { HumanGoldSubsetApp } from "./experiments/human-gold-subset/HumanGoldSubsetApp.js";
 import { guiAgentTasks } from "./projectData.js";
@@ -19,7 +19,7 @@ import {
   type AgentDiagnoseDimension,
   type DiagnosticTaskRow,
 } from "./traceDiagnostics.js";
-import type { GuiAgentTask, GuiAgentTrace, GuiTraceAnalysis } from "./projectTypes.js";
+import type { GuiAgentTask, GuiAgentTrace, GuiAgentTraceStep, GuiTraceAnalysis } from "./projectTypes.js";
 
 type Language = "zh" | "en";
 type SideTab = "library" | "paste" | "cases";
@@ -104,7 +104,7 @@ function apiUrl(path: string): string {
 const copy = {
   zh: {
     title: "TraceFork",
-    subtitle: "GUI / Web Agent 轨迹分叉画布",
+    subtitle: "同一任务下两条 agent 轨迹的分叉树",
     tabLibrary: "搜索",
     tabPaste: "粘贴",
     tabCases: "案例",
@@ -116,7 +116,7 @@ const copy = {
     guideGeometry: "路径",
     guideGeometryBody: "箭头始终表示时间顺序。两条路径重叠表示状态转移接近；横向分开表示分叉；后续重新靠近表示可能回归。",
     guideUse: "用法",
-    guideUseBody: "右侧可以搜索任务、点选典型案例或粘贴 trajectory。生成后悬停节点查看动作、agent output 与页面帧。",
+    guideUseBody: "右侧可以搜索任务、点选典型案例或粘贴 trajectory。悬停节点可并排看两条轨迹；点逐步偏移条可跳到对应步骤。",
     pasteTitle: "粘贴解析 trajectory",
     libraryTitle: "搜索轨迹库并生成对比",
     language: "EN",
@@ -156,8 +156,8 @@ const copy = {
     runB: "Run B",
     generate: "生成对比",
     regenerate: "重新生成",
-    emptyTitle: "选择或粘贴 trajectory 后生成对比",
-    emptyBody: "生成后，任务描述会作为根节点，两条不同颜色的路径从这里向下分叉；偏移越大，横向距离越大，但会限制在可读范围内。",
+    emptyTitle: "选一个任务，或粘贴两条轨迹",
+    emptyBody: "任务是根节点，两条轨迹从这里向下走；越不一致，分得越开。",
     noResults: "暂无搜索结果，使用内置样例作为本地 fallback。",
     selected: "已选择",
     steps: "步",
@@ -186,10 +186,37 @@ const copy = {
     observation: "观察",
     agentOutput: "Agent output",
     frames: "页面帧",
+    vs: "对比",
+    outcome: "结果",
+    stepsLabel: "步数",
+    actionMix: "动作构成",
+    lastStep: "最后一步",
+    firstFork: "首次分叉",
+    rejoinAt: "回归",
+    peak: "最大偏移",
+    matchedSteps: "一致步骤",
+    whyDiffer: "差异来源",
+    stepStrip: "逐步偏移",
+    stepStripHint: "点一步可在树上定位",
+    stepWord: "步",
+    noFork: "未分叉",
+    atStep: "第 {n} 步",
+    success: "成功",
+    failed: "失败",
+    unknownOutcome: "未知",
+    noMatch: "无对应步骤",
+    sameStep: "两条一致",
+    filterTitle: "按诊断筛选",
+    frequentTerms: "常见动作词",
+    legendSame: "合并 = 两条轨迹这一步一致",
+    legendMissing: "虚线 = 一方没有对应步骤",
+    action: "动作",
+    url: "页面",
+    differs: "不同",
   },
   en: {
     title: "TraceFork",
-    subtitle: "GUI / Web agent inspection tree",
+    subtitle: "Where two agent runs on the same task fork and rejoin",
     tabLibrary: "Search",
     tabPaste: "Paste",
     tabCases: "Cases",
@@ -201,7 +228,7 @@ const copy = {
     guideGeometry: "Paths",
     guideGeometryBody: "Arrows always show time order. Overlap means similar state transitions; horizontal separation means divergence; later narrowing means possible rejoin.",
     guideUse: "How to use",
-    guideUseBody: "Use the right rail to search tasks, pick a research case, or paste a trajectory. After generation, hover nodes to inspect actions, agent output, and page frames.",
+    guideUseBody: "Use the right rail to search tasks, pick a research case, or paste a trajectory. Hover a node to see both runs side by side; click a bar in the step strip to jump to that step.",
     pasteTitle: "Paste and parse trajectory",
     libraryTitle: "Search trajectory library and compare",
     language: "中文",
@@ -241,8 +268,8 @@ const copy = {
     runB: "Run B",
     generate: "Generate comparison",
     regenerate: "Regenerate",
-    emptyTitle: "Select or paste trajectories, then generate",
-    emptyBody: "The task is the root node. Two colored paths branch downward; larger divergence creates wider horizontal separation within a readable cap.",
+    emptyTitle: "Pick a task, or paste two runs",
+    emptyBody: "The task is the root. Both runs flow down from it and spread apart where they disagree.",
     noResults: "No search results yet; built-in samples are used as local fallback.",
     selected: "Selected",
     steps: "steps",
@@ -271,6 +298,33 @@ const copy = {
     observation: "Observation",
     agentOutput: "Agent output",
     frames: "Page frames",
+    vs: "vs",
+    outcome: "Outcome",
+    stepsLabel: "Steps",
+    actionMix: "Action mix",
+    lastStep: "Last step",
+    firstFork: "First fork",
+    rejoinAt: "Rejoin",
+    peak: "Peak divergence",
+    matchedSteps: "Matched steps",
+    whyDiffer: "Where they differ",
+    stepStrip: "Divergence by step",
+    stepStripHint: "Click a step to find it in the tree",
+    stepWord: "steps",
+    noFork: "No fork",
+    atStep: "step {n}",
+    success: "Success",
+    failed: "Failed",
+    unknownOutcome: "Unknown",
+    noMatch: "No matching step",
+    sameStep: "Both runs",
+    filterTitle: "Filter by diagnosis",
+    frequentTerms: "Frequent action terms",
+    legendSame: "Merged = both runs agree",
+    legendMissing: "Dashed = no counterpart step",
+    action: "Action",
+    url: "Page",
+    differs: "differs",
   },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -290,19 +344,9 @@ const diagnoseDimensions: Array<{ value: AgentDiagnoseDimension; labels: Record<
   { value: "visual_evidence", labels: { zh: "视觉证据", en: "Visual evidence" } },
 ];
 
-type EmbeddingPoint = {
-  taskId: string;
-  label: string;
-  x: number;
-  y: number;
-  score: number;
-  active: boolean;
-};
-
 type ActionChip = {
   term: string;
-  size: "sm" | "md" | "lg";
-  tone: number;
+  count: number;
   active: boolean;
 };
 
@@ -406,19 +450,6 @@ function isDisplayableResearchCase(caseRow: ResearchCase): boolean {
   return true;
 }
 
-function hashNumber(value: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
 function isComparableTask(task: GuiAgentTask): boolean {
   return task.traces.length >= 2;
 }
@@ -482,47 +513,12 @@ function buildActionChips(rows: DiagnosticTaskRow[], selectedTaskId: string, act
   const active = activeTerm.toLowerCase();
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 24)
-    .map(([term, count], index) => ({
+    .slice(0, 18)
+    .map(([term, count]) => ({
       term,
-      size: count >= 8 ? "lg" : count >= 4 ? "md" : "sm",
-      tone: hashNumber(`${term}-${index}`) % 7,
+      count,
       active: Boolean(active && term.toLowerCase().includes(active)),
     }));
-}
-
-function buildEmbeddingPoints(
-  rows: DiagnosticTaskRow[],
-  taskPool: GuiAgentTask[],
-  selectedTaskId: string,
-  dimension: AgentDiagnoseDimension,
-  language: Language,
-): EmbeddingPoint[] {
-  const taskById = new Map(taskPool.map((task) => [task.taskId, task]));
-  const uniqueRows = [...new Map(rows.map((row) => [row.taskId, row])).values()];
-  const selectedRow = uniqueRows.find((row) => row.taskId === selectedTaskId);
-  const displayedRows = selectedRow
-    ? [selectedRow, ...uniqueRows.filter((row) => row.taskId !== selectedTaskId)].slice(0, 120)
-    : uniqueRows.slice(0, 120);
-  const activeTaskId = selectedRow?.taskId ?? displayedRows[0]?.taskId;
-  return displayedRows.map((row) => {
-    const hash = hashNumber(`${row.taskId}-${dimension}`);
-    const xScore = row.scores[dimension] ?? 1;
-    const yScore = Math.max(row.scores.visual_evidence ?? 1, row.scores.state_transition ?? 1);
-    const task = taskById.get(row.taskId);
-    const baseX = 8 + ((hash % 1000) / 999) * 84;
-    const baseY = 8 + (((hash >>> 10) % 1000) / 999) * 84;
-    const scorePullX = ((xScore - 2.5) / 1.5) * 10;
-    const scorePullY = -((yScore - 2.5) / 1.5) * 10;
-    return {
-      taskId: row.taskId,
-      label: task ? taskQuestion(task, 110) : shortText(row.instruction || row.title, 110),
-      x: clamp(baseX + scorePullX, 5, 95),
-      y: clamp(baseY + scorePullY, 6, 94),
-      score: xScore,
-      active: row.taskId === activeTaskId,
-    };
-  });
 }
 
 function staticPathForTask(task: GuiAgentTask): string | undefined {
@@ -585,6 +581,129 @@ async function parseWithApi(
   }
 }
 
+type StepComparison = GuiTraceAnalysis["comparisons"][number];
+
+type RunSummary = {
+  steps: number;
+  outcome: GuiAgentTrace["outcome"];
+  mix: Array<[string, number]>;
+  last: string;
+};
+
+type AlignmentSummary = {
+  total: number;
+  matched: number;
+  firstFork: number | null;
+  rejoin: number | null;
+  persistent: boolean;
+  peakScore: number;
+  peakStep: number | null;
+  reasons: Array<{ key: string; count: number }>;
+};
+
+const reasonLabels: Record<string, Record<Language, string>> = {
+  target_mismatch: { en: "Different element", zh: "点了不同元素" },
+  operation_mismatch: { en: "Different action", zh: "动作不同" },
+  state_transition_mismatch: { en: "Different page state", zh: "页面状态不同" },
+  modality_evidence_conflict: { en: "DOM and screen disagree", zh: "DOM 与画面不一致" },
+  missing_visual_entity: { en: "Element not on screen", zh: "画面里没有该元素" },
+  missing_dom_entity: { en: "Element not in DOM", zh: "DOM 里没有该元素" },
+  ocr_conflict: { en: "Text read differently", zh: "文字识别不同" },
+  agent_failure: { en: "Agent stopped", zh: "agent 中途停止" },
+  loop_or_backtrack: { en: "Loop or backtrack", zh: "循环或回退" },
+  irreversible_side_effect: { en: "Irreversible action", zh: "不可撤销的操作" },
+  extra_recovery_step: { en: "Extra recovery step", zh: "多出的补救步骤" },
+  missing_counterpart: { en: "No counterpart step", zh: "一方没有对应步骤" },
+  other: { en: "Smaller differences", zh: "其他细小差异" },
+};
+
+function stepAction(step: GuiAgentTraceStep | null | undefined, max = 40): string {
+  if (!step) return "";
+  const target = shortText(step.target.label, max);
+  const typed = step.inputText ? ` "${shortText(step.inputText, 24)}"` : "";
+  return target && target !== "No observable summary" ? `${step.actionType} ${target}${typed}` : `${step.actionType}${typed}`;
+}
+
+function summarizeRun(trace: GuiAgentTrace): RunSummary {
+  const counts = new Map<string, number>();
+  trace.steps.forEach((step) => counts.set(step.actionType, (counts.get(step.actionType) ?? 0) + 1));
+  const lastStep = trace.steps[trace.steps.length - 1];
+  return {
+    steps: trace.steps.length,
+    outcome: trace.outcome,
+    mix: [...counts.entries()].sort((a, b) => b[1] - a[1]),
+    last: lastStep ? stepAction(lastStep, 34) : "",
+  };
+}
+
+function summarizeAlignment(analysis: GuiTraceAnalysis): AlignmentSummary {
+  const comparisons = analysis.comparisons;
+  const matched = comparisons.filter(
+    (comparison) => comparison.textStep && comparison.visionStep && (comparison.event === "stable" || comparison.event === "rejoined"),
+  ).length;
+  const peak = comparisons.reduce<StepComparison | null>(
+    (best, comparison) => (!best || comparison.divergenceScore > best.divergenceScore ? comparison : best),
+    null,
+  );
+  const reasonCounts = new Map<string, number>();
+  comparisons
+    .filter((comparison) => comparison.event !== "stable" && comparison.event !== "rejoined")
+    .forEach((comparison) => {
+      const key =
+        !comparison.textStep || !comparison.visionStep
+          ? "missing_counterpart"
+          : comparison.divergenceType && reasonLabels[comparison.divergenceType]
+            ? comparison.divergenceType
+            : comparison.actionTypeDiff
+              ? "operation_mismatch"
+              : comparison.targetElementDiff >= 0.5
+                ? "target_mismatch"
+                : comparison.stateSemanticDistance >= 0.26
+                  ? "state_transition_mismatch"
+                  : "other";
+      reasonCounts.set(key, (reasonCounts.get(key) ?? 0) + 1);
+    });
+  const firstFork =
+    analysis.metrics?.firstDivergenceStep ??
+    comparisons.find((comparison) => comparison.event !== "stable" && comparison.event !== "rejoined")?.stepIndex ??
+    null;
+  return {
+    total: comparisons.length,
+    matched,
+    firstFork,
+    rejoin: analysis.rejoinStep,
+    persistent: analysis.persistentDivergence,
+    peakScore: peak?.divergenceScore ?? 0,
+    peakStep: peak && peak.divergenceScore > 0 ? peak.stepIndex : null,
+    reasons: [...reasonCounts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count),
+  };
+}
+
+function outcomeLabel(outcome: GuiAgentTrace["outcome"], language: Language): string {
+  const t = copy[language];
+  if (outcome === "success") return t.success;
+  if (outcome === "failed") return t.failed;
+  return t.unknownOutcome;
+}
+
+function stepRef(step: number | null, language: Language, fallback: string): string {
+  if (step === null) return fallback;
+  return copy[language].atStep.replace("{n}", String(step));
+}
+
+function runRole(trace: GuiAgentTrace): string {
+  return compactMeta([trace.actorType, trace.observationMode, trace.promptSetting]);
+}
+
+function differenceKeys(comparison: StepComparison | undefined): Array<"action" | "target" | "state"> {
+  if (!comparison || !comparison.textStep || !comparison.visionStep) return [];
+  const keys: Array<"action" | "target" | "state"> = [];
+  if (comparison.actionTypeDiff) keys.push("action");
+  if (comparison.targetElementDiff >= 0.5) keys.push("target");
+  if (comparison.stateSemanticDistance >= 0.26) keys.push("state");
+  return keys;
+}
+
 function App() {
   const experimentMode = new URLSearchParams(window.location.search).get("experiment");
   if (experimentMode === "gold") return <HumanGoldSubsetApp />;
@@ -611,7 +730,6 @@ function App() {
   const [diagnoseDimension, setDiagnoseDimension] = useState<AgentDiagnoseDimension>("backtracking_exploration");
   const [diagnoseMinScore, setDiagnoseMinScore] = useState("3");
   const [diagnosePattern, setDiagnosePattern] = useState("");
-  const [hoveredEmbeddingLabel, setHoveredEmbeddingLabel] = useState("");
   const [staticLibrary, setStaticLibrary] = useState<StaticLibraryIndex | null>(null);
   const [staticDiagnostics, setStaticDiagnostics] = useState<StaticDiagnosticsIndex | null>(null);
   const [researchCases, setResearchCases] = useState<ResearchCase[]>([]);
@@ -649,10 +767,6 @@ function App() {
         taskQuery: query,
       }),
     [diagnoseDimension, diagnoseMinScore, query, visibleDiagnosticRows],
-  );
-  const embeddingPoints = useMemo(
-    () => buildEmbeddingPoints(embeddingRows, diagnosticPool, selectedTask.taskId, diagnoseDimension, language),
-    [diagnoseDimension, diagnosticPool, embeddingRows, language, selectedTask.taskId],
   );
   const actionChips = useMemo(
     () => buildActionChips(embeddingRows.length ? embeddingRows : diagnosticRows, selectedTask.taskId, diagnosePattern),
@@ -884,28 +998,43 @@ function App() {
     setStatus(`${copy[language].researchCases}: ${caseRow.label} · ${researchCaseMetric(caseRow, language)}`);
   }
 
+  const summaryA = useMemo(() => summarizeRun(traceA), [traceA]);
+  const summaryB = useMemo(() => summarizeRun(traceB), [traceB]);
+  const alignment = useMemo(() => summarizeAlignment(analysis), [analysis]);
+  const comparisonByStep = useMemo(
+    () => new Map(analysis.comparisons.map((comparison) => [comparison.stepIndex, comparison])),
+    [analysis],
+  );
+  const [focusStep, setFocusStep] = useState<number | null>(null);
+
+  function jumpToStep(stepIndex: number) {
+    setFocusStep(stepIndex);
+    const target = document.querySelector<HTMLElement>(`.path-card[data-step="${stepIndex}"]`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  }
+
   return (
     <main className="tracefork-shell">
       <section className="canvas-panel" aria-label="TraceFork split path canvas">
         <header className="canvas-topbar">
-          <div>
+          <div className="brand">
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
           </div>
-          <div className="topbar-actions">
+          <nav className="topbar-actions" aria-label="TraceFork links">
             <a className="experiment-link" href="?experiment=gold">
               Gold
             </a>
             <a className="experiment-link" href="?experiment=pilot">
               Pilot
             </a>
-            <button className="guide-toggle" type="button" aria-label={t.guide} onClick={() => setGuideOpen(true)}>
-              ?
+            <button className="guide-toggle" type="button" aria-label={t.guide} aria-expanded={guideOpen} onClick={() => setGuideOpen((open) => !open)}>
+              {t.guide}
             </button>
             <button className="language-toggle" type="button" onClick={() => setLanguage((current) => (current === "zh" ? "en" : "zh"))}>
               {t.language}
             </button>
-          </div>
+          </nav>
         </header>
         {guideOpen ? (
           <div className="guide-popover" role="dialog" aria-modal="false" aria-label={t.guideTitle}>
@@ -931,25 +1060,16 @@ function App() {
             </dl>
           </div>
         ) : null}
-        <div className="path-board" style={{ minHeight: layout?.height ?? 720 }}>
-          {!layout ? (
-            <div className="canvas-empty-state">
-              <strong>{t.emptyTitle}</strong>
-              <span>{t.emptyBody}</span>
-            </div>
-          ) : (
-            <SplitPathCanvas layout={layout} language={language} />
-          )}
-        </div>
-        <div className="compare-dock canvas-compare-dock">
-          <div className="selected-task">
-            <span>{t.selected}</span>
-            <strong>{taskQuestion(selectedTask, 150)}</strong>
-          </div>
-          <div className="run-grid">
-            <label className="field">
-              <span>{t.runA}</span>
-              <select value={traceA.traceId} onChange={(event) => setTraceAId(event.currentTarget.value)}>
+
+        <section className="compare-head" aria-label={t.task}>
+          <p className="task-question">
+            <span>{t.task}</span>
+            {taskQuestion(selectedTask, 220)}
+          </p>
+          <div className="run-picker">
+            <label className="run-select run-a">
+              <span>A</span>
+              <select aria-label={t.runA} value={traceA.traceId} onChange={(event) => setTraceAId(event.currentTarget.value)}>
                 {selectedTask.traces.map((trace) => (
                   <option key={trace.traceId} value={trace.traceId}>
                     {traceLabel(trace)}
@@ -957,9 +1077,10 @@ function App() {
                 ))}
               </select>
             </label>
-            <label className="field">
-              <span>{t.runB}</span>
-              <select value={traceB.traceId} onChange={(event) => setTraceBId(event.currentTarget.value)}>
+            <span className="run-vs">{t.vs}</span>
+            <label className="run-select run-b">
+              <span>B</span>
+              <select aria-label={t.runB} value={traceB.traceId} onChange={(event) => setTraceBId(event.currentTarget.value)}>
                 {selectedTask.traces.map((trace) => (
                   <option disabled={trace.traceId === traceA.traceId} key={trace.traceId} value={trace.traceId}>
                     {traceLabel(trace)}
@@ -967,10 +1088,116 @@ function App() {
                 ))}
               </select>
             </label>
+            {!hasGenerated ? (
+              <button className="primary-button compare" type="button" disabled={selectedTask.traces.length < 2} onClick={() => setHasGenerated(true)}>
+                {t.generate}
+              </button>
+            ) : null}
           </div>
-          <button className="primary-button compare" type="button" disabled={selectedTask.traces.length < 2} onClick={() => setHasGenerated(true)}>
-            {hasGenerated ? t.regenerate : t.generate}
-          </button>
+        </section>
+
+        {hasGenerated ? (
+          <section className="compare-summary" aria-label={t.whyDiffer}>
+            <table className="run-table">
+              <thead>
+                <tr>
+                  <th scope="col" />
+                  <th scope="col" className="col-a">
+                    <i aria-hidden="true" />A <small>{runRole(traceA)}</small>
+                  </th>
+                  <th scope="col" className="col-b">
+                    <i aria-hidden="true" />B <small>{runRole(traceB)}</small>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{t.outcome}</th>
+                  <td className={`outcome-${summaryA.outcome ?? "unknown"}`}>{outcomeLabel(summaryA.outcome, language)}</td>
+                  <td className={`outcome-${summaryB.outcome ?? "unknown"}`}>{outcomeLabel(summaryB.outcome, language)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t.stepsLabel}</th>
+                  <td className="num">{summaryA.steps}</td>
+                  <td className="num">{summaryB.steps}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t.actionMix}</th>
+                  <td>
+                    <MixList mix={summaryA.mix} />
+                  </td>
+                  <td>
+                    <MixList mix={summaryB.mix} />
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">{t.lastStep}</th>
+                  <td className="last-step">{summaryA.last}</td>
+                  <td className="last-step">{summaryB.last}</td>
+                </tr>
+              </tbody>
+            </table>
+            <dl className="alignment-facts">
+              <div>
+                <dt>{t.firstFork}</dt>
+                <dd>{stepRef(alignment.firstFork, language, t.noFork)}</dd>
+              </div>
+              <div>
+                <dt>{t.rejoinAt}</dt>
+                <dd>{alignment.rejoin !== null ? stepRef(alignment.rejoin, language, t.noRejoin) : alignment.firstFork === null ? "—" : t.noRejoin}</dd>
+              </div>
+              <div>
+                <dt>{t.matchedSteps}</dt>
+                <dd>
+                  <span className="num">{alignment.matched}</span>
+                  <span className="of"> / {alignment.total}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t.peak}</dt>
+                <dd>
+                  <span className="num">{compactPercent(alignment.peakScore)}</span>
+                  {alignment.peakStep !== null ? <span className="of"> · {stepRef(alignment.peakStep, language, "")}</span> : null}
+                </dd>
+              </div>
+              {alignment.reasons.length ? (
+                <div className="reasons">
+                  <dt>{t.whyDiffer}</dt>
+                  <dd>
+                    {alignment.reasons.slice(0, 4).map((reason) => (
+                      <span key={reason.key}>
+                        {(reasonLabels[reason.key] ?? reasonLabels.other)[language]} <b>{reason.count}</b>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            <DivergenceStrip
+              comparisons={analysis.comparisons}
+              focusStep={focusStep}
+              language={language}
+              onSelect={jumpToStep}
+            />
+          </section>
+        ) : null}
+
+        <div className="path-board" style={{ minHeight: layout ? undefined : 520 }}>
+          {!layout ? (
+            <div className="canvas-empty-state">
+              <strong>{t.emptyTitle}</strong>
+              <span>{t.emptyBody}</span>
+            </div>
+          ) : (
+            <SplitPathCanvas
+              comparisonByStep={comparisonByStep}
+              focusStep={focusStep}
+              language={language}
+              layout={layout}
+              traceA={traceA}
+              traceB={traceB}
+            />
+          )}
         </div>
       </section>
 
@@ -994,236 +1221,194 @@ function App() {
         </nav>
 
         {activeSideTab === "paste" ? (
-        <section className="tool-section">
-          <div className="section-heading">
-            <span>01</span>
-            <h2>{t.pasteTitle}</h2>
-          </div>
-          <label className="field">
-            <span>{t.pasteLabel}</span>
-            <textarea value={rawText} onChange={(event) => setRawText(event.currentTarget.value)} placeholder={t.pastePlaceholder} />
-          </label>
-          <label className="field frame-upload">
-            <span>{t.attachFrames}</span>
-            <div className="file-picker">
-              <label className="file-picker-button">
-                {t.chooseFrames}
-                <input
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  multiple
-                  type="file"
-                  onChange={(event) => {
-                    void handleAttachFrames(event.currentTarget.files);
-                    event.currentTarget.value = "";
-                  }}
-                />
-              </label>
-              <span>{attachedFrameCount ? `${attachedFrameCount} ${t.framesSelected}` : t.noFrames}</span>
-            </div>
-            <small>{t.attachFramesHint}</small>
-          </label>
-          <div className="field-grid">
+          <section className="tool-section">
+            <h2 className="section-title">{t.pasteTitle}</h2>
             <label className="field">
-              <span>{t.provider}</span>
-              <select value={provider} onChange={(event) => setProvider(event.currentTarget.value as LlmProvider | "local")}>
-                {providerOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <span>{t.pasteLabel}</span>
+              <textarea value={rawText} onChange={(event) => setRawText(event.currentTarget.value)} placeholder={t.pastePlaceholder} />
             </label>
-            <label className="field">
-              <span>{t.modelName}</span>
-              <input value={modelName} onChange={(event) => setModelName(event.currentTarget.value)} />
-            </label>
-          </div>
-          <label className="field">
-            <span>{t.apiKey}</span>
-            <input
-              autoComplete="off"
-              disabled={provider === "local"}
-              placeholder={t.apiKeyPlaceholder}
-              type="password"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.currentTarget.value)}
-            />
-          </label>
-          <button className="primary-button" type="button" onClick={() => void handleParsePaste()}>
-            {provider === "local" ? t.parseNoKey : t.parse}
-          </button>
-        </section>
-        ) : null}
-
-        {activeSideTab === "library" ? (
-        <section className="tool-section library-section">
-          <div className="section-heading">
-            <span>02</span>
-            <h2>{t.libraryTitle}</h2>
-          </div>
-          <label className="field search-row">
-            <span>{t.search}</span>
-            <div>
-              <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={t.searchPlaceholder} />
-              <button type="button" onClick={() => void handleSearch()}>
-                Search
-              </button>
+            <div className="field frame-upload">
+              <span>{t.attachFrames}</span>
+              <div className="file-picker">
+                <label className="file-picker-button">
+                  {t.chooseFrames}
+                  <input
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    multiple
+                    type="file"
+                    onChange={(event) => {
+                      void handleAttachFrames(event.currentTarget.files);
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+                <span>{attachedFrameCount ? `${attachedFrameCount} ${t.framesSelected}` : t.noFrames}</span>
+              </div>
+              <small>{t.attachFramesHint}</small>
             </div>
-          </label>
-          <div className="diagnose-panel" aria-label={t.diagnose}>
-            <div className="diagnose-panel-title">
-              <span>{t.diagnose}</span>
-              <b>{embeddingRows.length || searchResults.length}</b>
-            </div>
-            <div className="diagnose-flow">
-              <section className="diagnose-step semantic-step" aria-label={t.diagnoseStepOne}>
-                <div className="diagnose-step-heading semantic-heading">
-                  <span className="diagnose-heading-main">
-                    <b>1</b>
-                    <span>{t.diagnoseStepOne}</span>
-                  </span>
-                  <strong className="semantic-selected-summary" title={taskQuestion(selectedTask, 160)}>
-                    {t.selectedCluster}: {taskQuestion(selectedTask, 48)}
-                  </strong>
-                </div>
-                <div className="semantic-map" role="list" aria-label={t.diagnoseStepOne}>
-                  <i className="axis axis-x" />
-                  <i className="axis axis-y" />
-                  <span className="semantic-region region-visual">Visual cues</span>
-                  <span className="semantic-region region-task">Task intent</span>
-                  <span className="semantic-region region-loop">Loops</span>
-                  <span className="semantic-region region-transition">State shifts</span>
-                  {embeddingPoints.map((point) => (
-                    <button
-                      aria-label={point.label}
-                      className={point.active ? "embedding-dot active" : "embedding-dot"}
-                      key={point.taskId}
-                      role="listitem"
-                      style={{ left: `${point.x}%`, top: `${point.y}%` }}
-                      title={`${point.label} · ${point.score.toFixed(1)}`}
-                      type="button"
-                      onBlur={() => setHoveredEmbeddingLabel("")}
-                      onFocus={() => setHoveredEmbeddingLabel(point.label)}
-                      onMouseEnter={() => setHoveredEmbeddingLabel(point.label)}
-                      onMouseLeave={() => setHoveredEmbeddingLabel("")}
-                      onClick={() => {
-                        const task = diagnosticPool.find((candidate) => candidate.taskId === point.taskId);
-                        if (task) void chooseTask(task);
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className={hoveredEmbeddingLabel ? "semantic-hover-preview visible" : "semantic-hover-preview"} aria-live="polite">
-                  {hoveredEmbeddingLabel}
-                </div>
-              </section>
-
-              <section className="diagnose-step action-step" aria-label={t.diagnoseStepTwo}>
-                <div className="diagnose-step-heading action-heading">
-                  <b>2</b>
-                  <span>{t.diagnoseStepTwo}</span>
-                </div>
-                <div className="action-chip-cloud">
-                  {actionChips.map((chip) => (
-                    <button
-                      className={`action-chip tone-${chip.tone} size-${chip.size} ${chip.active ? "active" : ""}`}
-                      key={chip.term}
-                      type="button"
-                      onClick={() => handleActionTermSelect(chip.term)}
-                    >
-                      {chip.term}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            </div>
-            <div className="diagnose-grid">
+            <div className="field-grid">
               <label className="field">
-                <span>{t.diagnoseDimension}</span>
-                <select value={diagnoseDimension} onChange={(event) => setDiagnoseDimension(event.currentTarget.value as AgentDiagnoseDimension)}>
-                  {diagnoseDimensions.map((dimension) => (
-                    <option key={dimension.value} value={dimension.value}>
-                      {dimension.labels[language]}
+                <span>{t.provider}</span>
+                <select value={provider} onChange={(event) => setProvider(event.currentTarget.value as LlmProvider | "local")}>
+                  {providerOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="field">
-                <span>{t.diagnoseMinScore}</span>
-                <select value={diagnoseMinScore} onChange={(event) => setDiagnoseMinScore(event.currentTarget.value)}>
-                  <option value="2">2+</option>
-                  <option value="3">3+</option>
-                  <option value="3.5">3.5+</option>
-                </select>
+                <span>{t.modelName}</span>
+                <input value={modelName} onChange={(event) => setModelName(event.currentTarget.value)} />
               </label>
             </div>
             <label className="field">
-              <span>{t.diagnosePattern}</span>
-              <input value={diagnosePattern} onChange={(event) => setDiagnosePattern(event.currentTarget.value)} placeholder={t.diagnosePatternPlaceholder} />
+              <span>{t.apiKey}</span>
+              <input
+                autoComplete="off"
+                disabled={provider === "local"}
+                placeholder={t.apiKeyPlaceholder}
+                type="password"
+                value={apiKey}
+                onChange={(event) => setApiKey(event.currentTarget.value)}
+              />
             </label>
-            <button className="secondary-button diagnose-apply" type="button" onClick={handleDiagnoseSearch}>
-              {t.diagnoseApply}
+            <button className="primary-button" type="button" onClick={() => void handleParsePaste()}>
+              {provider === "local" ? t.parseNoKey : t.parse}
             </button>
-          </div>
-          <div className="library-count-strip">
-            <strong>{searchResults.length}</strong>
-            <span>
-              {language === "zh"
-                ? `匹配任务 · 当前展示 ${Math.min(searchResults.length, visibleSearchResultLimit)}`
-                : `matched tasks · showing ${Math.min(searchResults.length, visibleSearchResultLimit)}`}
-            </span>
-          </div>
-          <div className="task-results" aria-live="polite">
-            {searchResults.slice(0, visibleSearchResultLimit).map((task) => (
-              <button
-                className={task.taskId === selectedTask.taskId ? "task-result active" : "task-result"}
-                key={task.taskId}
-                type="button"
-                title={`${taskSourceLabel(task)} · ${taskRunSummary(task, language)} · ${task.taskId}`}
-                onClick={() => void chooseTask(task)}
-              >
-                <strong>{taskQuestion(task, 155)}</strong>
-              </button>
-            ))}
-          </div>
-          {searchResults.length > visibleSearchResultLimit ? (
-            <p className="result-count-note">
-              {language === "zh"
-                ? `显示前 ${visibleSearchResultLimit} / ${searchResults.length} 个结果，继续输入关键词可缩小范围。`
-                : `Showing first ${visibleSearchResultLimit} / ${searchResults.length} results. Keep typing to narrow.`}
-            </p>
-          ) : null}
-        </section>
+            <p className="boundary-note">{t.boundary}</p>
+          </section>
+        ) : null}
+
+        {activeSideTab === "library" ? (
+          <section className="tool-section library-section">
+            <form
+              className="search-row"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleSearch();
+              }}
+            >
+              <input aria-label={t.search} value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={t.searchPlaceholder} />
+              <button type="submit">{language === "zh" ? "搜索" : "Search"}</button>
+            </form>
+            <details className="diagnose-panel" open>
+              <summary>
+                <span>{t.filterTitle}</span>
+                <small>AgentDiagnose</small>
+              </summary>
+              <div className="diagnose-body">
+                <div className="diagnose-grid">
+                  <label className="field">
+                    <span>{t.diagnoseDimension}</span>
+                    <select value={diagnoseDimension} onChange={(event) => setDiagnoseDimension(event.currentTarget.value as AgentDiagnoseDimension)}>
+                      {diagnoseDimensions.map((dimension) => (
+                        <option key={dimension.value} value={dimension.value}>
+                          {dimension.labels[language]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{t.diagnoseMinScore}</span>
+                    <select value={diagnoseMinScore} onChange={(event) => setDiagnoseMinScore(event.currentTarget.value)}>
+                      <option value="2">2+</option>
+                      <option value="3">3+</option>
+                      <option value="3.5">3.5+</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="field">
+                  <span>{t.diagnosePattern}</span>
+                  <input value={diagnosePattern} onChange={(event) => setDiagnosePattern(event.currentTarget.value)} placeholder={t.diagnosePatternPlaceholder} />
+                </label>
+                {actionChips.length ? (
+                  <div className="term-list" aria-label={t.frequentTerms}>
+                    <span className="term-list-title">{t.frequentTerms}</span>
+                    <div>
+                      {actionChips.map((chip) => (
+                        <button
+                          aria-pressed={chip.active}
+                          className={chip.active ? "term active" : "term"}
+                          key={chip.term}
+                          type="button"
+                          onClick={() => handleActionTermSelect(chip.term)}
+                        >
+                          {chip.term}
+                          <small>{chip.count}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                <button className="secondary-button diagnose-apply" type="button" onClick={handleDiagnoseSearch}>
+                  {t.diagnoseApply}
+                </button>
+              </div>
+            </details>
+            <div className="library-count-strip">
+              <strong>{searchResults.length}</strong>
+              <span>
+                {language === "zh"
+                  ? `个任务 · 显示 ${Math.min(searchResults.length, visibleSearchResultLimit)}`
+                  : `tasks · showing ${Math.min(searchResults.length, visibleSearchResultLimit)}`}
+              </span>
+            </div>
+            <div className="task-results" aria-live="polite">
+              {searchResults.slice(0, visibleSearchResultLimit).map((task) => (
+                <button
+                  aria-current={task.taskId === selectedTask.taskId ? "true" : undefined}
+                  className={task.taskId === selectedTask.taskId ? "task-result active" : "task-result"}
+                  key={task.taskId}
+                  type="button"
+                  title={task.taskId}
+                  onClick={() => void chooseTask(task)}
+                >
+                  <strong>{taskQuestion(task, 155)}</strong>
+                  <small>{compactMeta([taskSourceLabel(task), taskRunSummary(task, language)])}</small>
+                </button>
+              ))}
+            </div>
+            {searchResults.length > visibleSearchResultLimit ? (
+              <p className="result-count-note">
+                {language === "zh"
+                  ? `显示前 ${visibleSearchResultLimit} / ${searchResults.length} 个结果，继续输入关键词可缩小范围。`
+                  : `Showing first ${visibleSearchResultLimit} / ${searchResults.length} results. Keep typing to narrow.`}
+              </p>
+            ) : null}
+          </section>
         ) : null}
 
         {activeSideTab === "cases" ? (
           <section className="tool-section cases-section">
-            <div className="section-heading">
-              <span>03</span>
-              <h2>{t.researchCases}</h2>
+            <div className="section-title-row">
+              <h2 className="section-title">{t.researchCases}</h2>
+              <small>{t.researchCasesHint}</small>
             </div>
             {researchCases.length ? (
-              <div className="research-cases standalone" aria-label={t.researchCases}>
-                <div className="research-cases-heading">
-                  <span>{t.researchCases}</span>
-                  <b>{t.researchCasesHint}</b>
-                </div>
-                <div className="research-case-grid">
-                  {researchCases.map((caseRow) => (
-                    <button
-                      className={caseRow.taskId === selectedTask.taskId && caseRow.runAId === traceA.traceId && caseRow.runBId === traceB.traceId ? "research-case active" : "research-case"}
-                      key={`${caseRow.kind}-${caseRow.taskId}-${caseRow.runAId}-${caseRow.runBId}`}
-                      title={researchCaseTitle(caseRow)}
-                      type="button"
-                      onClick={() => void chooseResearchCase(caseRow)}
-                    >
-                      <span>{caseRow.label}</span>
-                      <strong>{researchCaseMetric(caseRow, language)}</strong>
-                      <small>{shortText(caseRow.title, 64)}</small>
-                      <em>{shortText(researchCaseInterpretation(caseRow, language), 118)}</em>
-                    </button>
-                  ))}
-                </div>
+              <div className="research-case-grid" aria-label={t.researchCases}>
+                {researchCases.map((caseRow) => (
+                  <button
+                    className={
+                      caseRow.taskId === selectedTask.taskId && caseRow.runAId === traceA.traceId && caseRow.runBId === traceB.traceId
+                        ? "research-case active"
+                        : "research-case"
+                    }
+                    key={`${caseRow.kind}-${caseRow.taskId}-${caseRow.runAId}-${caseRow.runBId}`}
+                    title={researchCaseTitle(caseRow)}
+                    type="button"
+                    onClick={() => void chooseResearchCase(caseRow)}
+                  >
+                    <span className="case-kind">{caseRow.label}</span>
+                    <strong className="case-metric">{researchCaseMetric(caseRow, language)}</strong>
+                    <span className="case-title">{shortText(caseRow.title, 96)}</span>
+                    <em>{shortText(researchCaseInterpretation(caseRow, language), 140)}</em>
+                    <small>
+                      {caseRow.runALabel} vs {caseRow.runBLabel}
+                    </small>
+                  </button>
+                ))}
               </div>
             ) : (
               <p className="status-line">{t.staticFailed}</p>
@@ -1235,83 +1420,200 @@ function App() {
   );
 }
 
-function SplitPathCanvas({ layout, language }: { layout: NonNullable<ReturnType<typeof buildSplitPathLayout>>; language: Language }) {
+function MixList({ mix }: { mix: Array<[string, number]> }) {
+  if (!mix.length) return <span className="muted">—</span>;
+  return (
+    <span className="mix-list">
+      {mix.slice(0, 4).map(([action, count]) => (
+        <span key={action}>
+          {action} <b>{count}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function DivergenceStrip({
+  comparisons,
+  focusStep,
+  language,
+  onSelect,
+}: {
+  comparisons: StepComparison[];
+  focusStep: number | null;
+  language: Language;
+  onSelect: (stepIndex: number) => void;
+}) {
+  const t = copy[language];
+  const labelEvery = comparisons.length > 24 ? 5 : comparisons.length > 12 ? 2 : 1;
+  return (
+    <div className="step-strip">
+      <div className="step-strip-head">
+        <span>{t.stepStrip}</span>
+        <small>{t.stepStripHint}</small>
+      </div>
+      <div className="step-strip-bars" role="list">
+        {comparisons.map((comparison, index) => {
+          const missing = !comparison.textStep || !comparison.visionStep;
+          const actionA = comparison.textStep?.actionType ?? "—";
+          const actionB = comparison.visionStep?.actionType ?? "—";
+          const showLabel = index === 0 || (index + 1) % labelEvery === 0 || index === comparisons.length - 1;
+          return (
+            <button
+              aria-label={`${comparison.stepIndex}: ${eventLabel(comparison.event, language)} ${compactPercent(comparison.divergenceScore)}`}
+              className={`step-bar event-${comparison.event} ${missing ? "is-missing" : ""} ${focusStep === comparison.stepIndex ? "is-focus" : ""}`}
+              key={comparison.stepIndex}
+              role="listitem"
+              title={`${comparison.stepIndex} · ${eventLabel(comparison.event, language)} · ${compactPercent(comparison.divergenceScore)} · A ${actionA} / B ${actionB}`}
+              type="button"
+              onClick={() => onSelect(comparison.stepIndex)}
+            >
+              <i style={{ height: `${Math.max(3, Math.round(comparison.divergenceScore * 44))}px` }} />
+              <span>{showLabel ? comparison.stepIndex : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function edgePath(edge: NonNullable<ReturnType<typeof buildSplitPathLayout>>["edges"][number]): string {
+  const dy = edge.toY - edge.fromY;
+  const bend = Math.max(18, dy * 0.5);
+  return `M ${edge.fromX} ${edge.fromY} C ${edge.fromX} ${edge.fromY + bend}, ${edge.toX} ${edge.toY - bend}, ${edge.toX} ${edge.toY}`;
+}
+
+function SplitPathCanvas({
+  layout,
+  language,
+  comparisonByStep,
+  focusStep,
+  traceA,
+  traceB,
+}: {
+  layout: NonNullable<ReturnType<typeof buildSplitPathLayout>>;
+  language: Language;
+  comparisonByStep: Map<number, StepComparison>;
+  focusStep: number | null;
+  traceA: GuiAgentTrace;
+  traceB: GuiAgentTrace;
+}) {
   const t = copy[language];
   const [preview, setPreview] = useState<{ node: CanvasNode; left: number; top: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const board = stageRef.current?.parentElement;
+    if (board && board.scrollWidth > board.clientWidth) {
+      board.scrollLeft = (board.scrollWidth - board.clientWidth) / 2;
+    }
+  }, [layout.width]);
 
   function showPreview(node: CanvasNode, element: HTMLElement) {
+    if (node.lane === "task") {
+      setPreview(null);
+      return;
+    }
     const rect = element.getBoundingClientRect();
-    const width = Math.min(760, window.innerWidth - 32);
-    const height = Math.min(680, window.innerHeight - 32);
+    const width = Math.min(720, window.innerWidth - 24);
+    const height = Math.min(560, window.innerHeight - 24);
     const preferRight = node.lane !== "b";
-    const rawLeft = preferRight ? rect.right + 14 : rect.left - width - 14;
-    const left = Math.max(16, Math.min(window.innerWidth - width - 16, rawLeft));
-    const top = Math.max(16, Math.min(window.innerHeight - height - 16, rect.top - 84));
+    const fitsBeside = window.innerWidth > width + rect.width + 48;
+    const rawLeft = fitsBeside ? (preferRight ? rect.right + 12 : rect.left - width - 12) : (window.innerWidth - width) / 2;
+    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rawLeft));
+    const rawTop = fitsBeside ? rect.top - 60 : rect.bottom + 10;
+    const top = Math.max(12, Math.min(window.innerHeight - height - 12, rawTop));
     setPreview({ node, left, top });
   }
 
   return (
-    <div className="split-path-stage" style={{ width: layout.width, height: layout.height }}>
+    <div className="split-path-stage" ref={stageRef} style={{ width: layout.width, height: layout.height }}>
       <div className="arrow-legend" aria-label={t.arrowLegend}>
-        <span>{t.arrowLegend}</span>
-        <b className="legend-a">{t.laneLegendA}</b>
-        <b className="legend-b">{t.laneLegendB}</b>
-        <em>{t.dashedLegend}</em>
+        <span className="legend-a">
+          <i />A
+        </span>
+        <span className="legend-b">
+          <i />B
+        </span>
+        <span>{t.legendSame}</span>
+        <span>{t.legendMissing}</span>
       </div>
       <svg className="path-lines" viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true">
         <defs>
-          <marker id="arrow-a" markerHeight="8" markerWidth="9" orient="auto" refX="8" refY="4">
-            <path d="M0,0 L0,8 L8,4 z" />
+          <marker id="arrow-a" markerHeight="6" markerWidth="6" orient="auto" refX="5" refY="3" viewBox="0 0 6 6">
+            <path d="M0,0 L6,3 L0,6 z" />
           </marker>
-          <marker id="arrow-b" markerHeight="8" markerWidth="9" orient="auto" refX="8" refY="4">
-            <path d="M0,0 L0,8 L8,4 z" />
+          <marker id="arrow-b" markerHeight="6" markerWidth="6" orient="auto" refX="5" refY="3" viewBox="0 0 6 6">
+            <path d="M0,0 L6,3 L0,6 z" />
           </marker>
         </defs>
         {layout.edges.map((edge) => (
-          <line
-            className={`path-line lane-${edge.lane} emphasis-${edge.emphasis}`}
-            key={edge.id}
-            markerEnd={`url(#arrow-${edge.lane})`}
-            x1={edge.fromX}
-            x2={edge.toX}
-            y1={edge.fromY}
-            y2={edge.toY}
-          />
+          <path className={`path-line lane-${edge.lane} emphasis-${edge.emphasis}`} d={edgePath(edge)} key={edge.id} markerEnd={`url(#arrow-${edge.lane})`} />
         ))}
       </svg>
       {layout.markers.map((marker) => (
         <div className={`event-marker ${marker.event}`} key={marker.id} style={{ left: marker.x, top: marker.y }}>
-          <strong>{marker.label}</strong>
-          <span>{scorePercent(marker.score)}</span>
+          <span className="marker-score">{compactPercent(marker.score)}</span>
+          <span className="marker-label">{marker.label}</span>
         </div>
       ))}
       {layout.nodes.map((node) => (
-        <PathCard key={node.id} language={language} node={node} onHidePreview={() => setPreview(null)} onShowPreview={showPreview} />
+        <PathCard
+          comparison={comparisonByStep.get(node.stepIndex)}
+          focused={focusStep === node.stepIndex && node.lane !== "task"}
+          key={node.id}
+          language={language}
+          node={node}
+          onHidePreview={() => setPreview(null)}
+          onShowPreview={showPreview}
+        />
       ))}
-      {preview ? <FloatingNodePreview language={language} left={preview.left} node={preview.node} top={preview.top} /> : null}
+      {preview ? (
+        <FloatingNodePreview
+          comparison={comparisonByStep.get(preview.node.stepIndex)}
+          language={language}
+          left={preview.left}
+          node={preview.node}
+          top={preview.top}
+          traceA={traceA}
+          traceB={traceB}
+        />
+      ) : null}
     </div>
   );
 }
 
 function PathCard({
   node,
+  comparison,
+  focused,
   language,
   onHidePreview,
   onShowPreview,
 }: {
   node: CanvasNode;
+  comparison: StepComparison | undefined;
+  focused: boolean;
   language: Language;
   onHidePreview: () => void;
   onShowPreview: (node: CanvasNode, element: HTMLElement) => void;
 }) {
+  const t = copy[language];
   const isTask = node.lane === "task";
-  const isMissing = node.title.toLowerCase().includes("missing") || node.actionLabel.toLowerCase().includes("missing");
+  const step = node.lane === "b" ? comparison?.visionStep : comparison?.textStep ?? comparison?.visionStep;
+  const isMissing = !isTask && (node.lane === "a" ? !comparison?.textStep : node.lane === "b" ? !comparison?.visionStep : false);
   const isFailure = /failure|early stop|unable to|same action|agent failure/i.test(
     [node.title, node.actionLabel, node.detailTitle, node.agentNote, node.agentNoteB].filter(Boolean).join(" "),
   );
+  const laneTag = node.lane === "shared" ? "A·B" : node.lane.toUpperCase();
+  const target = step ? shortText(step.target.label, 60) : "";
   return (
     <article
-      className={`path-card lane-${node.lane} event-${node.event} ${isMissing ? "is-missing" : ""} ${isFailure ? "is-failure" : ""}`}
+      className={`path-card lane-${node.lane} event-${node.event} ${isMissing ? "is-missing" : ""} ${isFailure ? "is-failure" : ""} ${
+        focused ? "is-focus" : ""
+      }`}
+      data-step={isTask ? undefined : node.stepIndex}
       style={{
         left: node.x,
         top: node.y,
@@ -1325,72 +1627,162 @@ function PathCard({
       onMouseEnter={(event) => onShowPreview(node, event.currentTarget)}
       onMouseLeave={onHidePreview}
     >
-      <div className="path-card-top">
-        <span>{eventLabel(node.event, language)}</span>
-        {node.lane !== "task" ? <b>{scorePercent(node.score)}</b> : null}
-      </div>
-      <h3>{isTask ? node.title : node.actionLabel}</h3>
-      {isTask ? <p>{shortText(node.body, 110)}</p> : null}
+      {isTask ? (
+        <>
+          <span className="card-kicker">{eventLabel("task", language)}</span>
+          <h3 className="task-title">{shortText(node.body || node.title, 150)}</h3>
+        </>
+      ) : (
+        <>
+          <span className="card-kicker">
+            <b>{laneTag}</b>
+            <span>{node.stepIndex}</span>
+            {isFailure ? <em>{language === "zh" ? "停止" : "stop"}</em> : null}
+          </span>
+          {isMissing ? (
+            <h3 className="card-missing">{t.noMatch}</h3>
+          ) : (
+            <h3>
+              <span className="card-op">{step?.actionType ?? node.actionLabel.replace(/^\d+\.\s*/, "")}</span>
+              {target && target !== "No observable summary" ? <span className="card-target"> {target}</span> : null}
+            </h3>
+          )}
+        </>
+      )}
     </article>
   );
 }
 
-function FloatingNodePreview({ node, language, left, top }: { node: CanvasNode; language: Language; left: number; top: number }) {
-  const imageA = displayableImageRef(node.imageA);
-  const imageB = displayableImageRef(node.imageB);
-  const hasFrameA = Boolean(node.imageA);
-  const hasFrameB = Boolean(node.imageB);
+function StepColumn({
+  lane,
+  label,
+  step,
+  image,
+  imageAlt,
+  note,
+  diffs,
+  language,
+}: {
+  lane: "a" | "b";
+  label: string;
+  step: GuiAgentTraceStep | null | undefined;
+  image?: string;
+  imageAlt?: string;
+  note?: string;
+  diffs: Array<"action" | "target" | "state">;
+  language: Language;
+}) {
   const t = copy[language];
-  const frameLabel = t.frameAvailable;
-  const frameCount = Number(Boolean(imageA || hasFrameA)) + Number(Boolean(imageB || hasFrameB));
+  return (
+    <div className={`step-column lane-${lane}`}>
+      <div className="step-column-head">
+        <i aria-hidden="true" />
+        <b>{lane.toUpperCase()}</b>
+        <span>{label}</span>
+      </div>
+      {image ? (
+        <a className="popover-frame" href={image} target="_blank" rel="noreferrer">
+          <img src={image} alt={imageAlt ?? `Run ${lane.toUpperCase()} frame`} decoding="async" loading="eager" />
+        </a>
+      ) : null}
+      {step ? (
+        <dl>
+          <div className={diffs.includes("action") || diffs.includes("target") ? "is-diff" : ""}>
+            <dt>{t.action}</dt>
+            <dd>{stepAction(step, 80)}</dd>
+          </div>
+          {step.url ? (
+            <div>
+              <dt>{t.url}</dt>
+              <dd className="mono">{step.url.replace(/^https?:\/\/[^/]+/i, "") || "/"}</dd>
+            </div>
+          ) : null}
+          {step.stateAfter ? (
+            <div className={diffs.includes("state") ? "is-diff" : ""}>
+              <dt>{t.observation}</dt>
+              <dd>{shortText(step.observationSummary || step.stateAfter, 140)}</dd>
+            </div>
+          ) : null}
+          {note ? (
+            <div>
+              <dt>{t.agentOutput}</dt>
+              <dd>{note}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : (
+        <p className="step-column-missing">{t.noMatch}</p>
+      )}
+    </div>
+  );
+}
+
+function FloatingNodePreview({
+  node,
+  comparison,
+  language,
+  left,
+  top,
+  traceA,
+  traceB,
+}: {
+  node: CanvasNode;
+  comparison: StepComparison | undefined;
+  language: Language;
+  left: number;
+  top: number;
+  traceA: GuiAgentTrace;
+  traceB: GuiAgentTrace;
+}) {
+  const t = copy[language];
+  const diffs = differenceKeys(comparison);
+  const stepA = comparison?.textStep;
+  const stepB = comparison?.visionStep;
+  const imageA = displayableImageRef(visualOf(stepA) ?? node.imageA);
+  const imageB = displayableImageRef(visualOf(stepB) ?? node.imageB);
   return (
     <div className="node-popover floating-preview" role="tooltip" style={{ left, top }}>
       <div className="node-popover-header">
-        <strong>{node.detailTitle}</strong>
-        <span>{node.lane === "task" ? node.meta : node.metaB ? `${node.meta} + ${node.metaB}` : node.meta}</span>
+        <strong>
+          {language === "zh" ? `第 ${node.stepIndex} 步` : `Step ${node.stepIndex}`}
+          <span className={`event-tag event-${node.event}`}>{eventLabel(node.event, language)}</span>
+        </strong>
+        <span className="num">{compactPercent(node.score)}</span>
       </div>
-      {(hasFrameA || hasFrameB) && (
-        <div className={`popover-frames frame-count-${frameCount}`} aria-label={t.frames}>
-          {imageA ? (
-            <a className="popover-frame frame-a" href={imageA} target="_blank" rel="noreferrer" title={node.imageAltA}>
-              <img src={imageA} alt={node.imageAltA ?? "Run A visual frame"} decoding="async" loading="eager" />
-              <span>Run A</span>
-            </a>
-          ) : hasFrameA ? (
-            <span className="popover-frame frame-placeholder frame-a" title={node.imageA}>
-              {frameLabel}
-            </span>
-          ) : null}
-          {imageB ? (
-            <a className="popover-frame frame-b" href={imageB} target="_blank" rel="noreferrer" title={node.imageAltB}>
-              <img src={imageB} alt={node.imageAltB ?? "Run B visual frame"} decoding="async" loading="eager" />
-              <span>Run B</span>
-            </a>
-          ) : hasFrameB ? (
-            <span className="popover-frame frame-placeholder frame-b" title={node.imageB}>
-              {frameLabel}
-            </span>
-          ) : null}
-        </div>
-      )}
-      <dl>
-        <div>
-          <dt>{t.target}</dt>
-          <dd>{node.detailTitle}</dd>
-        </div>
-        <div>
-          <dt>{t.agentOutput}</dt>
-          <dd>{node.agentNote ?? (node.metaB ? `${node.meta} + ${node.metaB}` : node.meta)}</dd>
-        </div>
-        {node.agentNoteB && node.agentNoteB !== node.agentNote ? (
-          <div>
-            <dt>Run B output</dt>
-            <dd>{node.agentNoteB}</dd>
-          </div>
-        ) : null}
-      </dl>
+      {diffs.length ? (
+        <p className="diff-line">
+          {diffs.map((key) => (key === "action" ? t.action : key === "target" ? (language === "zh" ? "目标" : "Target") : language === "zh" ? "状态" : "State")).join(" · ")}{" "}
+          {t.differs}
+        </p>
+      ) : null}
+      <div className="step-columns">
+        <StepColumn
+          diffs={diffs}
+          image={imageA}
+          imageAlt={node.imageAltA}
+          label={traceA.modelId}
+          lane="a"
+          language={language}
+          note={stepA ? shortText(stepA.agentOutputExcerpt ?? stepA.structuredRationale, 180) : undefined}
+          step={stepA}
+        />
+        <StepColumn
+          diffs={diffs}
+          image={imageB}
+          imageAlt={node.imageAltB}
+          label={traceB.modelId}
+          lane="b"
+          language={language}
+          note={stepB ? shortText(stepB.agentOutputExcerpt ?? stepB.structuredRationale, 180) : undefined}
+          step={stepB}
+        />
+      </div>
     </div>
   );
+}
+
+function visualOf(step: GuiAgentTraceStep | null | undefined): string | undefined {
+  return step?.thumbnailRef ?? step?.screenshotRef;
 }
 
 function filterTasks(tasks: GuiAgentTask[], query: string): GuiAgentTask[] {
