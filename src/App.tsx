@@ -22,7 +22,7 @@ import {
 import type { GuiAgentTask, GuiAgentTrace, GuiAgentTraceStep, GuiTraceAnalysis } from "./projectTypes.js";
 
 type Language = "zh" | "en";
-type SideTab = "library" | "paste" | "cases";
+type SideTab = "library" | "insights" | "paste" | "cases";
 
 type StaticLibraryIndex = {
   schemaVersion: string;
@@ -84,6 +84,24 @@ type StaticResearchCasesIndex = {
   cases?: ResearchCase[];
 };
 
+type Bilingual = { zh: string; en: string };
+
+type Insight = {
+  id: string;
+  title: Bilingual;
+  body: Bilingual;
+  bars: Array<{ label: Bilingual; value: number; text: string; lane?: "a" | "b" }>;
+  source: Bilingual;
+  example?: { taskId: string; staticPath: string; title: string; runAId: string; runBId: string; note: Bilingual };
+};
+
+type StaticInsightsIndex = {
+  schemaVersion: string;
+  pairs?: { visualwebarena?: number; webarena?: number; other?: number };
+  method?: Bilingual;
+  insights?: Insight[];
+};
+
 const visibleSearchResultLimit = 100;
 const appBaseUrl = import.meta.env.BASE_URL || "/";
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
@@ -106,6 +124,11 @@ const copy = {
     title: "TraceFork",
     subtitle: "同一任务下两条 agent 轨迹的分叉树",
     tabLibrary: "搜索",
+    tabInsights: "洞察",
+    insightsTitle: "从全部轨迹里看到的",
+    insightsPairs: "对轨迹",
+    insightsOpen: "看例子",
+    insightsMissing: "洞察数据还没加载出来。",
     tabPaste: "粘贴",
     tabCases: "案例",
     guide: "帮助",
@@ -221,6 +244,11 @@ const copy = {
     title: "TraceFork",
     subtitle: "Where two agent runs on the same task fork and rejoin",
     tabLibrary: "Search",
+    tabInsights: "Insights",
+    insightsTitle: "What the whole library shows",
+    insightsPairs: "run pairs",
+    insightsOpen: "Open example",
+    insightsMissing: "Insights are not loaded yet.",
     tabPaste: "Paste",
     tabCases: "Cases",
     guide: "Guide",
@@ -711,6 +739,7 @@ function App() {
   const [staticLibrary, setStaticLibrary] = useState<StaticLibraryIndex | null>(null);
   const [staticDiagnostics, setStaticDiagnostics] = useState<StaticDiagnosticsIndex | null>(null);
   const [researchCases, setResearchCases] = useState<ResearchCase[]>([]);
+  const [insightsIndex, setInsightsIndex] = useState<StaticInsightsIndex | null>(null);
   const [status, setStatus] = useState(t.noResults);
 
   const selectedTask = useMemo(
@@ -803,6 +832,14 @@ function App() {
           })
           .catch(() => {
             // Research cases are optional; the search and diagnose flows remain available.
+          });
+        void fetch(appUrl("/trajectory-library/insights.json") ?? "/trajectory-library/insights.json")
+          .then((insightsResponse) => (insightsResponse.ok ? insightsResponse.json() : null))
+          .then((nextInsights: StaticInsightsIndex | null) => {
+            if (!cancelled && Array.isArray(nextInsights?.insights)) setInsightsIndex(nextInsights);
+          })
+          .catch(() => {
+            // Insights are optional.
           });
         setTasks((current) => mergeTasks(current, libraryTasks));
         setSearchResults(libraryTasks);
@@ -931,32 +968,46 @@ function App() {
     runDiagnoseSearch();
   }
 
-  async function chooseResearchCase(caseRow: ResearchCase) {
+  async function openPair(pair: { taskId: string; staticPath?: string; runAId: string; runBId: string }) {
     const indexedTask =
-      tasks.find((task) => task.taskId === caseRow.taskId) ??
-      staticLibrary?.tasks?.find((task) => task.taskId === caseRow.taskId);
+      tasks.find((task) => task.taskId === pair.taskId) ??
+      staticLibrary?.tasks?.find((task) => task.taskId === pair.taskId);
     if (!indexedTask) {
-      setStatus(language === "zh" ? "该典型案例还没有加载到本地索引。" : "This research case is not available in the local index.");
-      return;
+      setStatus(language === "zh" ? "这个例子还没有加载到本地索引。" : "This example is not available in the local index.");
+      return false;
     }
     const hydratedTask = await hydrateTask(
-      { ...indexedTask, staticPath: caseRow.staticPath ?? staticPathForTask(indexedTask) } as GuiAgentTask & { staticPath?: string },
+      { ...indexedTask, staticPath: pair.staticPath ?? staticPathForTask(indexedTask) } as GuiAgentTask & { staticPath?: string },
     );
-    const nextTraceA = hydratedTask.traces.find((trace) => trace.traceId === caseRow.runAId) ?? hydratedTask.traces[0];
+    const nextTraceA = hydratedTask.traces.find((trace) => trace.traceId === pair.runAId) ?? hydratedTask.traces[0];
     const nextTraceB =
-      hydratedTask.traces.find((trace) => trace.traceId === caseRow.runBId && trace.traceId !== nextTraceA?.traceId) ??
+      hydratedTask.traces.find((trace) => trace.traceId === pair.runBId && trace.traceId !== nextTraceA?.traceId) ??
       hydratedTask.traces.find((trace) => trace.traceId !== nextTraceA?.traceId) ??
       hydratedTask.traces[0];
     if (!nextTraceA || !nextTraceB || nextTraceA.traceId === nextTraceB.traceId) {
       setStatus(t.noComparableRuns);
-      return;
+      return false;
     }
     setTasks((current) => mergeTasks(current, [hydratedTask]));
     setSelectedTaskId(hydratedTask.taskId);
     setTraceAId(nextTraceA.traceId);
     setTraceBId(nextTraceB.traceId);
     setHasGenerated(true);
-    setStatus(`${copy[language].researchCases}: ${caseRow.label} · ${researchCaseMetric(caseRow, language)}`);
+    return true;
+  }
+
+  async function chooseResearchCase(caseRow: ResearchCase) {
+    if (await openPair(caseRow)) {
+      setStatus(`${copy[language].researchCases}: ${caseRow.label} · ${researchCaseMetric(caseRow, language)}`);
+    }
+  }
+
+  async function chooseInsightExample(insight: Insight) {
+    if (!insight.example) return;
+    if (await openPair(insight.example)) {
+      setStatus(`${insight.title[language]} · ${insight.example.note[language]}`);
+      if (window.matchMedia("(max-width: 1100px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   const summaryA = useMemo(() => summarizeRun(traceA), [traceA]);
@@ -1100,8 +1151,9 @@ function App() {
         <nav className="side-tabs" aria-label="Trajectory control tabs">
           {([
             ["library", t.tabLibrary],
-            ["paste", t.tabPaste],
+            ["insights", t.tabInsights],
             ["cases", t.tabCases],
+            ["paste", t.tabPaste],
           ] as const).map(([tab, label]) => (
             <button
               aria-pressed={activeSideTab === tab}
@@ -1251,6 +1303,69 @@ function App() {
                   : `Showing first ${visibleSearchResultLimit} / ${searchResults.length} results. Keep typing to narrow.`}
               </p>
             ) : null}
+          </section>
+        ) : null}
+
+        {activeSideTab === "insights" ? (
+          <section className="tool-section insights-section">
+            <div className="section-title-row">
+              <h2 className="section-title">{t.insightsTitle}</h2>
+              {insightsIndex?.pairs ? (
+                <small>
+                  {(insightsIndex.pairs.visualwebarena ?? 0) + (insightsIndex.pairs.webarena ?? 0)} {t.insightsPairs}
+                </small>
+              ) : null}
+            </div>
+            {insightsIndex?.insights?.length ? (
+              <ol className="insight-list">
+                {insightsIndex.insights.map((insight) => {
+                  const scale = Math.max(...insight.bars.map((bar) => bar.value), 0.01);
+                  const example = insight.example;
+                  const active = Boolean(
+                    example &&
+                      example.taskId === selectedTask.taskId &&
+                      example.runAId === traceA.traceId &&
+                      example.runBId === traceB.traceId,
+                  );
+                  return (
+                    <li className={active ? "insight active" : "insight"} key={insight.id}>
+                      <h3>{insight.title[language]}</h3>
+                      <div className="insight-bars">
+                        {insight.bars.map((bar) => (
+                          <div className="insight-bar" key={bar.label.en}>
+                            <span className="insight-bar-label">{bar.label[language]}</span>
+                            <span className="insight-bar-track" aria-hidden="true">
+                              <i
+                                className={bar.lane ? `lane-${bar.lane}` : undefined}
+                                style={{ width: `${Math.max((bar.value / scale) * 100, 1.5)}%` }}
+                              />
+                            </span>
+                            <b>{bar.text}</b>
+                          </div>
+                        ))}
+                      </div>
+                      <p>{insight.body[language]}</p>
+                      <div className="insight-foot">
+                        <small>{insight.source[language]}</small>
+                        {example ? (
+                          <button
+                            className="insight-example"
+                            title={example.title}
+                            type="button"
+                            onClick={() => void chooseInsightExample(insight)}
+                          >
+                            {t.insightsOpen}{language === "zh" ? "：" : ": "}{example.note[language]} →
+                          </button>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="status-line">{t.insightsMissing}</p>
+            )}
+            {insightsIndex?.method ? <p className="insight-method">{insightsIndex.method[language]}</p> : null}
           </section>
         ) : null}
 

@@ -16,6 +16,7 @@
     "dataset:visual-signatures": "tsx scripts/enrich-static-visual-signatures.ts public/trajectory-library/tasks",
     "dataset:diagnostics": "tsx scripts/build-static-trajectory-diagnostics.ts",
     "dataset:research-cases": "tsx scripts/build-static-research-cases.ts --library=public/trajectory-library",
+    "dataset:insights": "tsx scripts/build-static-insights.ts --library=public/trajectory-library",
     "verify": "node scripts/verify-app.cjs"
   },
   "dependencies": {
