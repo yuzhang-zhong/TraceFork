@@ -1,6 +1,6 @@
 {
   "schemaVersion": "tracefork.insights.v1",
-  "generatedAt": "2026-12-17T06:37:13.001Z",
+  "generatedAt": "2026-12-17T06:42:46.682Z",
   "pairs": {
     "visualwebarena": 232,
     "webarena": 800,
@@ -24,16 +24,16 @@
       "bars": [
         {
           "label": {
-            "zh": "GPT-4V 对人（看图任务）",
-            "en": "GPT-4V vs human (visual tasks)"
+            "zh": "看图：GPT-4V 对人",
+            "en": "Visual: GPT-4V vs human"
           },
           "value": 0.9353448275862069,
           "text": "94%"
         },
         {
           "label": {
-            "zh": "GPT-3.5 对 GPT-4（文本任务）",
-            "en": "GPT-3.5 vs GPT-4 (text tasks)"
+            "zh": "文本：GPT-3.5 对 GPT-4",
+            "en": "Text: GPT-3.5 vs GPT-4"
           },
           "value": 0.56625,
           "text": "57%"
@@ -166,16 +166,16 @@
       "bars": [
         {
           "label": {
-            "zh": "GPT-4V 对人（看图任务）",
-            "en": "GPT-4V vs human (visual tasks)"
+            "zh": "看图：GPT-4V 对人",
+            "en": "Visual: GPT-4V vs human"
           },
           "value": 0.7370689655172413,
           "text": "74%"
         },
         {
           "label": {
-            "zh": "GPT-3.5 对 GPT-4（文本任务）",
-            "en": "GPT-3.5 vs GPT-4 (text tasks)"
+            "zh": "文本：GPT-3.5 对 GPT-4",
+            "en": "Text: GPT-3.5 vs GPT-4"
           },
           "value": 0.675,
           "text": "68%"

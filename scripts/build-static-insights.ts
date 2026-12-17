@@ -111,8 +111,8 @@ const example = (r: Row | undefined, note: Bi): Example | undefined => {
 };
 
 const insights: Insight[] = [];
-const vwaLabel: Bi = { zh: "GPT-4V 对人（看图任务）", en: "GPT-4V vs human (visual tasks)" };
-const waLabel: Bi = { zh: "GPT-3.5 对 GPT-4（文本任务）", en: "GPT-3.5 vs GPT-4 (text tasks)" };
+const vwaLabel: Bi = { zh: "看图：GPT-4V 对人", en: "Visual: GPT-4V vs human" };
+const waLabel: Bi = { zh: "文本：GPT-3.5 对 GPT-4", en: "Text: GPT-3.5 vs GPT-4" };
 const vwaSource: Bi = { zh: `VisualWebArena ${vwa.length} 对`, en: `${vwa.length} VisualWebArena pairs` };
 const waSource: Bi = { zh: `WebArena ${wa.length} 对`, en: `${wa.length} WebArena pairs` };
 const bothSource: Bi = { zh: `${vwa.length + wa.length} 对轨迹`, en: `${vwa.length + wa.length} run pairs` };
