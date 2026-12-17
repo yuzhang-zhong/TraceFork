@@ -833,7 +833,7 @@ function App() {
           .catch(() => {
             // Research cases are optional; the search and diagnose flows remain available.
           });
-        void fetch(appUrl("/trajectory-library/insights.json") ?? "/trajectory-library/insights.json")
+        void fetch(appUrl("/trajectory-library/insights.json") ?? "/trajectory-library/insights.json", { cache: "no-cache" })
           .then((insightsResponse) => (insightsResponse.ok ? insightsResponse.json() : null))
           .then((nextInsights: StaticInsightsIndex | null) => {
             if (!cancelled && Array.isArray(nextInsights?.insights)) setInsightsIndex(nextInsights);
