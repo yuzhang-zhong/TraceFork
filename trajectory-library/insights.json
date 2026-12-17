@@ -1,0 +1,311 @@
+{
+  "schemaVersion": "tracefork.insights.v1",
+  "generatedAt": "2026-12-17T06:42:46.682Z",
+  "pairs": {
+    "visualwebarena": 232,
+    "webarena": 800,
+    "other": 3
+  },
+  "method": {
+    "zh": "每个任务取一对轨迹（模型在前，人或另一个模型在后），用页面同一套逐步对齐算出分岔、合回和差别最大的一步。看图任务没有成败标签。",
+    "en": "One run pair per task (model first, human or other model second), aligned with the same step-by-step method as the compare view. Visual tasks have no success labels."
+  },
+  "insights": [
+    {
+      "id": "split_early",
+      "title": {
+        "zh": "大多在第 1 步就走岔",
+        "en": "Most pairs split at step 1"
+      },
+      "body": {
+        "zh": "文本任务里，82% 在前两步内就分开。差别从怎么理解任务开始，先看开头那一步。",
+        "en": "In text tasks, 82% split within the first two steps. The gap starts with how the task is read, so look at the opening step first."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "看图：GPT-4V 对人",
+            "en": "Visual: GPT-4V vs human"
+          },
+          "value": 0.9353448275862069,
+          "text": "94%"
+        },
+        {
+          "label": {
+            "zh": "文本：GPT-3.5 对 GPT-4",
+            "en": "Text: GPT-3.5 vs GPT-4"
+          },
+          "value": 0.56625,
+          "text": "57%"
+        }
+      ],
+      "source": {
+        "zh": "1032 对轨迹",
+        "en": "1032 run pairs"
+      },
+      "example": {
+        "taskId": "visualwebarena-shopping-104",
+        "staticPath": "/trajectory-library/tasks/visualwebarena-shopping-104.json",
+        "title": "I love the color and style of this, can you add the most similar one on this page to my wishlist?",
+        "runAId": "visualwebarena-shopping-104-visual-webarena-gpt4-gpt-4-vision-preview",
+        "runBId": "visualwebarena-shopping-104-visual-webarena-human-human",
+        "note": {
+          "zh": "第 1 步就各走各的",
+          "en": "Different from the first step"
+        }
+      }
+    },
+    {
+      "id": "rejoin_outcome",
+      "title": {
+        "zh": "分开后没合回来，结果也就分了",
+        "en": "Pairs that never rejoin end differently"
+      },
+      "body": {
+        "zh": "一个成功一个失败的对比，只有 14% 中途合回同一条路。这批任务成功本来就少：GPT-4 成功 12%，GPT-3.5 只有 6%。",
+        "en": "When one run succeeds and the other fails, only 14% rejoin the same path. Success is rare here: GPT-4 succeeds on 12% of tasks, GPT-3.5 on 6%."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "两边都成功（31 对）",
+            "en": "Both succeed (31)"
+          },
+          "value": 0.5161290322580645,
+          "text": "52%"
+        },
+        {
+          "label": {
+            "zh": "两边都失败（684 对）",
+            "en": "Both fail (684)"
+          },
+          "value": 0.39035087719298245,
+          "text": "39%"
+        },
+        {
+          "label": {
+            "zh": "一成一败（85 对）",
+            "en": "One succeeds (85)"
+          },
+          "value": 0.1411764705882353,
+          "text": "14%"
+        }
+      ],
+      "source": {
+        "zh": "WebArena 800 对，合回来的比例",
+        "en": "800 WebArena pairs, share that rejoin"
+      },
+      "example": {
+        "taskId": "webarena-126",
+        "staticPath": "/trajectory-library/tasks/webarena-126.json",
+        "title": "What is the price range of Canon photo printer in the One Stop Market?",
+        "runAId": "webarena-126-webarena-gpt35-16k-cot-gpt3-5-turbo-0613-cot",
+        "runBId": "webarena-126-webarena-gpt4-8k-cot-gpt4-0613-cot",
+        "note": {
+          "zh": "GPT-4 成功、GPT-3.5 失败，分开后没回来",
+          "en": "GPT-4 succeeds, GPT-3.5 fails, never rejoins"
+        }
+      }
+    },
+    {
+      "id": "human_url",
+      "title": {
+        "zh": "人直接改网址，模型只会一路点",
+        "en": "Humans jump by URL, the model clicks"
+      },
+      "body": {
+        "zh": "GPT-4V 的动作 80% 是点击。人跳过的中间页面，模型要一页页点过去，所以两条路长短不一。",
+        "en": "80% of GPT-4V actions are clicks. Pages a human skips, the model clicks through one by one, so the paths differ in length."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "人：直接打开网址",
+            "en": "Human: open a URL"
+          },
+          "value": 0.4848840622248312,
+          "text": "48%",
+          "lane": "b"
+        },
+        {
+          "label": {
+            "zh": "GPT-4V：直接打开网址",
+            "en": "GPT-4V: open a URL"
+          },
+          "value": 0.004448398576512456,
+          "text": "<1%",
+          "lane": "a"
+        }
+      ],
+      "source": {
+        "zh": "VisualWebArena 232 对，所有动作里的占比",
+        "en": "232 VisualWebArena pairs, share of all actions"
+      },
+      "example": {
+        "taskId": "visualwebarena-shopping-298",
+        "staticPath": "/trajectory-library/tasks/visualwebarena-shopping-298.json",
+        "title": "What size of the dark green hoodie in this page should I buy if my chest size is 120 cm?",
+        "runAId": "visualwebarena-shopping-298-visual-webarena-gpt4-gpt-4-vision-preview",
+        "runBId": "visualwebarena-shopping-298-visual-webarena-human-human",
+        "note": {
+          "zh": "人用网址跳，模型靠点击",
+          "en": "Human jumps by URL, model clicks"
+        }
+      }
+    },
+    {
+      "id": "peak_missing",
+      "title": {
+        "zh": "差别最大的一步，多半是一边根本没有",
+        "en": "The biggest gap is usually a step one run never takes"
+      },
+      "body": {
+        "zh": "点错元素只占 1%。看对比时先找谁多走了、谁少走了，再看点了什么。",
+        "en": "Clicking a different element accounts for only 1%. Look first at who took extra or fewer steps, then at what was clicked."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "看图：GPT-4V 对人",
+            "en": "Visual: GPT-4V vs human"
+          },
+          "value": 0.7370689655172413,
+          "text": "74%"
+        },
+        {
+          "label": {
+            "zh": "文本：GPT-3.5 对 GPT-4",
+            "en": "Text: GPT-3.5 vs GPT-4"
+          },
+          "value": 0.675,
+          "text": "68%"
+        }
+      ],
+      "source": {
+        "zh": "1032 对轨迹，差别最大那一步缺一边的比例",
+        "en": "1032 run pairs, peak step missing on one side"
+      },
+      "example": {
+        "taskId": "webarena-37",
+        "staticPath": "/trajectory-library/tasks/webarena-37.json",
+        "title": "Check if the police station in pittsburgh can be reached in one hour by car from gates building at CMU",
+        "runAId": "webarena-37-webarena-gpt35-16k-cot-gpt3-5-turbo-0613-cot",
+        "runBId": "webarena-37-webarena-gpt4-8k-cot-gpt4-0613-cot",
+        "note": {
+          "zh": "一边多走了几步，后来又合回来",
+          "en": "One run takes extra steps, then rejoins"
+        }
+      }
+    },
+    {
+      "id": "fail_repeat",
+      "title": {
+        "zh": "失败的轨迹更长，也更常原地重复",
+        "en": "Failed runs are longer and repeat themselves"
+      },
+      "body": {
+        "zh": "GPT-4 成功时中位 4 步，失败时 7 步。下面是同一个动作连做 3 次以上的比例，常见于反复点同一个按钮或重复输入。",
+        "en": "GPT-4 takes a median of 4 steps when it succeeds and 7 when it fails. Below: share of runs that repeat the same action 3+ times in a row, usually the same button or the same input."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "GPT-4 成功",
+            "en": "GPT-4 success"
+          },
+          "value": 0.030303030303030304,
+          "text": "3%",
+          "lane": "b"
+        },
+        {
+          "label": {
+            "zh": "GPT-4 失败",
+            "en": "GPT-4 failed"
+          },
+          "value": 0.07845934379457917,
+          "text": "8%",
+          "lane": "b"
+        },
+        {
+          "label": {
+            "zh": "GPT-3.5 成功",
+            "en": "GPT-3.5 success"
+          },
+          "value": 0.10416666666666667,
+          "text": "10%",
+          "lane": "a"
+        },
+        {
+          "label": {
+            "zh": "GPT-3.5 失败",
+            "en": "GPT-3.5 failed"
+          },
+          "value": 0.17553191489361702,
+          "text": "18%",
+          "lane": "a"
+        }
+      ],
+      "source": {
+        "zh": "WebArena 800 对",
+        "en": "800 WebArena pairs"
+      },
+      "example": {
+        "taskId": "webarena-157",
+        "staticPath": "/trajectory-library/tasks/webarena-157.json",
+        "title": "Show all customers",
+        "runAId": "webarena-157-webarena-gpt35-16k-cot-gpt3-5-turbo-0613-cot",
+        "runBId": "webarena-157-webarena-gpt4-8k-cot-gpt4-0613-cot",
+        "note": {
+          "zh": "GPT-3.5 在同一处反复点，GPT-4 做完了",
+          "en": "GPT-3.5 repeats itself, GPT-4 finishes"
+        }
+      }
+    },
+    {
+      "id": "gpt4_types",
+      "title": {
+        "zh": "GPT-4 更常直接输入，路更短",
+        "en": "GPT-4 types more and takes shorter paths"
+      },
+      "body": {
+        "zh": "GPT-4 中位 6 步，GPT-3.5 8 步；54% 的任务里 GPT-3.5 走得更长。GPT-4 更常直接搜索或填表，GPT-3.5 更多是一层层点进去。",
+        "en": "GPT-4 takes a median of 6 steps, GPT-3.5 8; GPT-3.5 takes the longer path in 54% of tasks. GPT-4 searches or fills forms directly more often, GPT-3.5 clicks down level by level."
+      },
+      "bars": [
+        {
+          "label": {
+            "zh": "GPT-4：输入",
+            "en": "GPT-4: type"
+          },
+          "value": 0.3096867596735983,
+          "text": "31%",
+          "lane": "b"
+        },
+        {
+          "label": {
+            "zh": "GPT-3.5：输入",
+            "en": "GPT-3.5: type"
+          },
+          "value": 0.133201014444812,
+          "text": "13%",
+          "lane": "a"
+        }
+      ],
+      "source": {
+        "zh": "WebArena 800 对，所有动作里的占比",
+        "en": "800 WebArena pairs, share of all actions"
+      },
+      "example": {
+        "taskId": "webarena-208",
+        "staticPath": "/trajectory-library/tasks/webarena-208.json",
+        "title": "Find the customer name and email with phone number +1 2058812302",
+        "runAId": "webarena-208-webarena-gpt35-16k-cot-gpt3-5-turbo-0613-cot",
+        "runBId": "webarena-208-webarena-gpt4-8k-cot-gpt4-0613-cot",
+        "note": {
+          "zh": "GPT-4 直接搜索，GPT-3.5 一层层点",
+          "en": "GPT-4 searches, GPT-3.5 clicks through"
+        }
+      }
+    }
+  ]
+}
