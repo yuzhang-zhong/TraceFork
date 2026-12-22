@@ -11,7 +11,7 @@
 [![React](https://img.shields.io/badge/React-19-149eca)](package.json)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178c6)](src/)
 [![源码许可](https://img.shields.io/badge/Code_license-MIT-green)](LICENSE)
-[![Open Source in this Town: Resident](https://yuzhang-zhong.github.io/town/badge/resident.svg)](https://yuzhang-zhong.github.io/town/#resident-tracefork)
+[![Open Source in this Town: Resident](https://opensource-inthistown.com/badge/resident.svg)](https://opensource-inthistown.com/about/#resident-tracefork)
 
 **已被 EMNLP 2026 System Demonstrations 接收。**  
 Yuzhang Zhong、Stephen Xia · [论文信息](https://yuzhang-zhong.github.io/publication/2026-tracefork)
