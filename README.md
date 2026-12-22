@@ -11,7 +11,7 @@
 [![React](https://img.shields.io/badge/React-19-149eca)](package.json)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178c6)](src/)
 [![License](https://img.shields.io/badge/Code_license-MIT-green)](LICENSE)
-[![Open Source in this Town: Resident](https://opensource-inthistown.com/badge/resident.svg)](https://opensource-inthistown.com/about/#resident-tracefork)
+[![Open Source in this Town: Resident](https://opensource-inthistown.com/badge/resident.svg)](https://opensource-inthistown.com/)
 
 **Accepted to EMNLP 2026 System Demonstrations.**  
 Yuzhang Zhong and Stephen Xia · [Publication details](https://yuzhang-zhong.github.io/publication/2026-tracefork)
